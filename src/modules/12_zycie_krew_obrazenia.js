@@ -88,7 +88,7 @@ function spawnTick(){
   for(const e of [...enemies.values()])if(e.t==='pretendent')removeEnemy(e.id);
   const pl=playersList().filter(p=>!p.dead);
   /* v157: pojawianie się jak w v155 (60–95 m), ale stwory nie znikają aż do zasięgu widzenia — widać je z daleka; łączny limit, żeby się nie kumulowały */
-  const SR=Math.max(100,Math.min(260,S.rd*C*0.95*(SET_G.fog||1)*0.92));let TP=0,TE=0;for(const e of enemies.values()){if(e.st===2)continue;if(e.pas)TP++;else TE++};
+  const SR=Math.max(100,Math.min(260,S.rd*C*0.95*(SET_G.fog||1)*0.92));let TP=0,TE=0;for(const e of enemies.values()){if(e.st===2||e.sid||e.qid||e.qsp||e.evt||e.car||e.band||EDEF[e.t].ally)continue;if(e.pas)TP++;else TE++}/* v162: łączny limit liczy tylko dzikie stwory (nie garnizony, obozy, zadania, wydarzenia, kompanów) */
   for(const pp of pl){if(pp.p.y>450)continue;
     if(Math.random()<0.012&&BANDS.size<1)spawnBand(pp);
     let near=0,pas=0;for(const e of enemies.values()){const dd=Math.hypot(e.p.x-pp.p.x,e.p.z-pp.p.z);if(dd<100){if(e.pas)pas++;else near++}}

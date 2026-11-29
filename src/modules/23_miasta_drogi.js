@@ -9,11 +9,12 @@ const CR=1300;
 // scalanie siatek obróconych wokół osi Y (mury po skosie, wystrój domów stojących pod dowolnym kątem)
 function geoRotMerge(base,parts){const G=[base,...parts.map(p=>p.g)].filter(Boolean);let n=0;for(const g of G)n+=g.attributes.position.count;
   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),aT=new Uint8Array(n*2);let o=0;
-  const put=(g,ang,tx,tz)=>{const P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.color.array,A=g.attributes.aT?g.attributes.aT.array:null,c=Math.cos(ang||0),sn=Math.sin(ang||0),m=g.attributes.position.count;
-    for(let i=0;i<m;i++){const x=P[i*3],z=P[i*3+2],nx=N[i*3],nz=N[i*3+2],q=(o+i)*3;pos[q]=x*c+z*sn+(tx||0);pos[q+1]=P[i*3+1];pos[q+2]=-x*sn+z*c+(tz||0);nor[q]=nx*c+nz*sn;nor[q+1]=N[i*3+1];nor[q+2]=-nx*sn+nz*c;col[q]=C[i*3];col[q+1]=C[i*3+1];col[q+2]=C[i*3+2];if(A){aT[(o+i)*2]=A[i*2];aT[(o+i)*2+1]=A[i*2+1]}}o+=m};
-  if(base)put(base,0,0,0);for(const p of parts)if(p.g)put(p.g,p.ang,p.x,p.z);
+  let pi=0;/* v177: każda część (odcinek muru, wieża) dostaje minimalnie inną skalę — nakładające się ściany sąsiednich części nie migoczą */
+  const put=(g,ang,tx,tz,sk)=>{const P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.color.array,A=g.attributes.aT?g.attributes.aT.array:null,c=Math.cos(ang||0),sn=Math.sin(ang||0),m=g.attributes.position.count;sk=sk||1;
+    for(let i=0;i<m;i++){const x=P[i*3]*sk,z=P[i*3+2]*sk,nx=N[i*3],nz=N[i*3+2],q=(o+i)*3;pos[q]=x*c+z*sn+(tx||0);pos[q+1]=P[i*3+1]*sk;pos[q+2]=-x*sn+z*c+(tz||0);nor[q]=nx*c+nz*sn;nor[q+1]=N[i*3+1];nor[q+2]=-nx*sn+nz*c;col[q]=C[i*3];col[q+1]=C[i*3+1];col[q+2]=C[i*3+2];if(A){aT[(o+i)*2]=A[i*2];aT[(o+i)*2+1]=A[i*2+1]}}o+=m};
+  if(base)put(base,0,0,0);for(const p of parts)if(p.g)put(p.g,p.ang,p.x,p.z,1+0.0016*(1+(pi++%5)));
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('aT',new THREE.BufferAttribute(aT,2));geo.computeBoundingSphere();geo.computeBoundingBox();
-  for(const g of parts)if(g.g&&g.g!==base)g.g.dispose();return geo}
+  for(const g of parts)if(g.g&&g.g!==base)g.g.dispose();zfixGeo(geo);return geo}
 // prostokąty obrócone: czy nachodzą (twierdzenie o osi rozdzielającej)
 function obbHit(a,b,m){const ax=[[Math.cos(a.r),-Math.sin(a.r)],[Math.sin(a.r),Math.cos(a.r)],[Math.cos(b.r),-Math.sin(b.r)],[Math.sin(b.r),Math.cos(b.r)]],dx=b.x-a.x,dz=b.z-a.z;
   for(const [ux,uz] of ax){const pa=a.hw*Math.abs(ux*Math.cos(a.r)-uz*Math.sin(a.r))+a.hd*Math.abs(ux*Math.sin(a.r)+uz*Math.cos(a.r)),pb=b.hw*Math.abs(ux*Math.cos(b.r)-uz*Math.sin(b.r))+b.hd*Math.abs(ux*Math.sin(b.r)+uz*Math.cos(b.r));if(Math.abs(dx*ux+dz*uz)>pa+pb+(m||0))return false}return true}
@@ -26,6 +27,7 @@ function setupCity(c){
   const CRT=[['kamienica','kamienica','podcienia','wiezaDom','kamienica'],['kamienica','podcienia','dom','dom','wiezaDom'],['dom','dom','chalupa','chalupa','kamienica'],['chalupa','dom','chata','chalupa']],
     CPROF={shift:[0,0,-1,1][Math.floor(r()*4)]},human=c.race==='ludzie'||c.race==='niziolki',BIOALT={pustynia:['ochra','rozowy'],polnoc:['lupek','bialy'],tropik:['bialy','zielony','rozowy'],gory:['lupek','cegla'],port:['bialy','cegla','niebieski']},
     CPAL=human?(c.sty?{inner:c.sty,outer:c.sty,alt:BIOALT[c.sty]||[c.sty]}:(()=>{const A=['','cegla','bialy','ochra','zielony','lupek','rozowy','niebieski'],i=Math.floor(r()*A.length),j=(i+1+Math.floor(r()*(A.length-1)))%A.length;return{inner:A[i],outer:A[j],alt:A}})()):null;c.cprof=CPROF.shift;
+  {const f=Math.max(0.42,(K.R+2*pl.PR+10)/Hs);c.iwF=f<0.72&&Hs>70?f:0}
   const ringOf=(x,z)=>{const p=pl.rhoN(x,z);return p<pl.BND[0]?0:p<pl.BND[1]?1:p<pl.BND[2]?2:3};
   // dzielnice o płynnych granicach: najbliższe „serce” dzielnicy (z lekkim zawirowaniem)
   const DS=[{k:'zamek',x:K.x,z:K.z,w:0.85},{k:'rynek',x:pl.M[0],z:pl.M[1],w:0.75}],ka=Math.atan2(K.z,K.x);
@@ -35,9 +37,10 @@ function setupCity(c){
   const DT={zamek:[['kamienica','dom'],['wiezaDom','dom'],['kamienica','kaplica'],['podcienia','dom']],rynek:[['kupiec','sklep'],['podcienia','sklep'],['karczma','karczma'],['kamienica','dom'],['podcienia','dom']],port:[['chata','spichlerz'],['chalupa','warsztat'],['kupiec','sklep'],['chata','spichlerz']],slumsy:[['chata','dom'],['chalupa','dom'],['chata','dom']],rzem:[['chalupa','kuznia'],['dom','warsztat'],['chalupa','piekarnia'],['kamienica','dom']]};
   // zajęte miejsca (obrócone prostokąty w układzie lokalnym miasta)
   const occ=[{x:K.x,z:K.z,hw:23*K.ksc+2,hd:23*K.ksc+2,r:0}];
-  const footOK=(x,z,rot,hw,hd,needLv)=>{const cs=Math.cos(rot),sn=Math.sin(rot);let lv=null;
-    for(let u=-1;u<=1.001;u+=0.5)for(let w=-1;w<=1.001;w+=0.5){const lx=u*hw*0.92,lz=w*hd*0.92,px=x+lx*cs+lz*sn,pz=z-lx*sn+lz*cs;if(pl.rho(px,pz)>0.935)return false;if(Math.hypot(px-pl.M[0],pz-pl.M[1])<pl.PR+1)return false;if(pl.streetAt(px,pz))return false;if(pl.inK(px,pz,3))return false;const l=cityLvl(c,px,pz,false);if(lv===null)lv=l;else if(l!==lv)return false}
-    const R={x,z,hw,hd,r:rot};for(const o of occ)if(obbHit(R,o,0.3))return false;return lv};
+  const footOK=(x,z,rot,hw,hd,needLv,mg)=>{const cs=Math.cos(rot),sn=Math.sin(rot);let lv=null;
+    for(let u=-1;u<=1.001;u+=0.5)for(let w=-1;w<=1.001;w+=0.5){const fk=needLv===2?0.8:0.92,lx=u*hw*fk,lz=w*hd*fk,px=x+lx*cs+lz*sn,pz=z-lx*sn+lz*cs;if(pl.rho(px,pz)>0.935)return false;if(Math.hypot(px-pl.M[0],pz-pl.M[1])<pl.PR+1)return false;if(pl.streetAt(px,pz))return false;if(pl.inK(px,pz,3))return false;if(c.iwF&&Math.abs(pl.rho(px,pz)-c.iwF)*Hs<3.2)return false;if(needLv===2)continue;const l=cityLvl(c,px,pz,false);if(lv===null)lv=l;else if(l!==lv)return false}
+    if(needLv===2)lv=cityLvl(c,x,z,false);/* v181: dom w pierzei może stać na skraju tarasu (poziom ze środka działki) */
+    const R={x,z,hw,hd,r:rot};for(const o of occ)if(obbHit(R,o,mg??0.3))return false;return lv};
   // arena przy ulicy (główna lub pierścień), wejściem do ulicy
   let ah=null;{const cand=[];for(const s of pl.ST){if(s.k<2)continue;for(let i=1;i<s.p.length-1;i+=1){const [x0,z0]=s.p[i],[x1,z1]=s.p[i+1],tx=x1-x0,tz=z1-z0,tl=Math.hypot(tx,tz)||1;for(const sd of [1,-1]){const nx=-tz/tl*sd,nz=tx/tl*sd,x=x0+nx*(s.w/2+11.5),z=z0+nz*(s.w/2+11.5),p=pl.rho(x,z);if(p<0.28||p>0.78)continue;cand.push([x,z,Math.atan2(-nx,-nz)])}}}
     for(let i=cand.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
@@ -49,32 +52,35 @@ function setupCity(c){
   for(const [s] of order){if(s.k>=4)continue;for(const sd of [1,-1]){let acc=2+r()*3;for(let i=0;i<s.p.length-1&&nH<MAXH;i++){const [x0,z0]=s.p[i],[x1,z1]=s.p[i+1],tx=x1-x0,tz=z1-z0,tl=Math.hypot(tx,tz);if(tl<0.01)continue;let t=acc;
       while(t<tl&&nH<MAXH){const px=x0+tx*t/tl,pz=z0+tz*t/tl,nx=-tz/tl*sd,nz=tx/tl*sd,dk=c.gen===2?distAt(px,pz):null,rg=Math.max(0,Math.min(3,ringOf(px,pz)+CPROF.shift));let ty,fn;
         if(dk){const q=rpick(r,DT[dk]);ty=q[0];fn=q[1];if(fn==='dom'){const T=CRT[rg];if(r()<0.6)ty=T[Math.floor(r()*T.length)]}}else{fn=rpick(r,['dom','dom','dom','dom','kuznia','piekarnia','warsztat','spichlerz','sklep','karczma','dom','kaplica']);ty=CFTYPE[fn](r);if(fn==='dom'){const T=CRT[rg];ty=T[Math.floor(r()*T.length)]}}
-        const v=Math.floor(r()*5),h={type:ty,v},core=houseCore(h),back=s.w/2+1.25+core.pd/2+r()*0.5,hx=px+nx*back,hz=pz+nz*back,rot=Math.atan2(-nx,-nz)+(r()-0.5)*0.06;
-        const lv=footOK(hx,hz,rot,core.pw/2,core.pd/2);
-        if(lv!==false){if(r()<0.07){c.yards.push([c.x+hx,c.z+hz]);occ.push({x:hx,z:hz,hw:core.pw/2,hd:core.pd/2,r:rot});t+=core.pw+1.5;continue}
+        /* v180: przy głównych ulicach i pierścieniach Starego Miasta zwarta pierzeja kamienic — ściana przy ścianie, równa linia frontów, różne wysokości */
+        const row=s.k>=2||(dk!=='slumsy'&&!(dk==='port'&&r()<0.5))||r()<0.45;/* v181: kwartały obudowane pierzejami wzdłuż każdej ulicy (jak w średniowiecznych miastach), środek kwartału na ogrody i podwórza */
+        if(row){if(rg<=1){ty=dk==='rynek'&&r()<0.35?'podcienia':r()<0.85?'kamienica':'wiezaDom'}else if(fn==='dom'||!fn){ty=r()<0.45?'kamienica':r()<0.6?'dom':'chalupa'}if(fn==='spichlerz'&&rg<=1)fn='dom'}
+        const v=Math.floor(r()*5),h={type:ty,v},core=houseCore(h),back=s.w/2+1.25+core.pd/2+(row?0:r()*0.5),hx=px+nx*back,hz=pz+nz*back,rot=Math.atan2(-nx,-nz)+(row?0:(r()-0.5)*0.06);
+        const lv=footOK(hx,hz,rot,core.pw/2,core.pd/2,row?2:0,row?0.02:0.3);
+        if(lv!==false){if(!row&&r()<0.07){c.yards.push([c.x+hx,c.z+hz]);occ.push({x:hx,z:hz,hw:core.pw/2,hd:core.pd/2,r:rot});t+=core.pw+1.5;continue}
           const hsty=CPAL?(r()<0.18?CPAL.alt[Math.floor(r()*CPAL.alt.length)]:rg<=1?CPAL.inner:CPAL.outer):c.sty;
-          c.houses.push({x:c.x+hx,z:c.z+hz,rot,top:c.h+lv,bot:c.h+lv-1,type:ty,func:fn,city:1,v,sty:hsty,dist:dk||undefined});occ.push({x:hx,z:hz,hw:core.pw/2,hd:core.pd/2,r:rot});nH++;t+=core.pw+0.6+r()*2.2}
-        else t+=1.6}
+          c.houses.push({x:c.x+hx,z:c.z+hz,rot,top:c.h+lv,bot:c.h+lv-1,type:ty,func:fn,city:1,v,sty:hsty,dist:dk||undefined});occ.push({x:hx,z:hz,hw:core.pw/2,hd:core.pd/2,r:rot});nH++;t+=row?core.pw+0.1:core.pw+0.6+r()*2.2}
+        else t+=row?0.5:1.6}
       acc=t-tl}}}
   // zabudowa w głębi kwartałów: domy frontem do najbliższej ulicy (podwórza, tylne rzędy)
   {const DIRS=[];for(let k=0;k<16;k++){const a=k/16*Math.PI*2;DIRS.push([Math.cos(a),Math.sin(a)])}
    for(let gz=-Hs;gz<=Hs&&nH<MAXH;gz+=7)for(let gx=-Hs;gx<=Hs&&nH<MAXH;gx+=7){const px=gx+(r()-0.5)*4,pz=gz+(r()-0.5)*4;if(pl.rho(px,pz)>0.92||pl.streetAt(px,pz))continue;let best=null,bd=99;
-     for(const [dx,dz] of DIRS){for(let d=2;d<=18;d+=1){if(pl.streetAt(px+dx*d,pz+dz*d)){if(d<bd){bd=d;best=[dx,dz]}break}}}if(!best)continue;
+     for(const [dx,dz] of DIRS){for(let d=2;d<=18;d+=1){if(pl.streetAt(px+dx*d,pz+dz*d)){if(d<bd){bd=d;best=[dx,dz]}break}}}if(!best)continue;const core0=pl.rho(px,pz)<0.44;if(!core0&&(bd<11||r()<0.6))continue;/* v181: poza Starym Miastem tylko pojedyncze oficyny w głębi kwartału; w centrum zwarta zabudowa */
      const dk=c.gen===2?distAt(px,pz):null,rg=Math.max(0,Math.min(3,ringOf(px,pz)+CPROF.shift));let ty,fn;if(dk){const q=rpick(r,DT[dk]);ty=q[0];fn=q[1];if(fn==='dom'){const T=CRT[rg];if(r()<0.7)ty=T[Math.floor(r()*T.length)]}}else{fn=rpick(r,['dom','dom','dom','warsztat','spichlerz','dom']);ty=CFTYPE[fn](r);if(fn==='dom'){const T=CRT[rg];ty=T[Math.floor(r()*T.length)]}}
      const v=Math.floor(r()*5),core=houseCore({type:ty,v}),rot=Math.atan2(best[0],best[1])+(r()-0.5)*0.08;const lv=footOK(px,pz,rot,core.pw/2,core.pd/2);if(lv===false)continue;
      const hsty=CPAL?(r()<0.18?CPAL.alt[Math.floor(r()*CPAL.alt.length)]:rg<=1?CPAL.inner:CPAL.outer):c.sty;c.houses.push({x:c.x+px,z:c.z+pz,rot,top:c.h+lv,bot:c.h+lv-1,type:ty,func:fn,city:1,v,sty:hsty,dist:dk||undefined});occ.push({x:px,z:pz,hw:core.pw/2,hd:core.pd/2,r:rot});nH++}}
   /* v154: puste place w kwartałach — druga, gęstsza runda małych domów, potem ogrodzone podwórka (ogródki, studnie, kurniki, sady) */
-  {const SM=['chalupa','chata','dom'];for(let gz=-Hs;gz<=Hs&&nH<MAXH;gz+=5)for(let gx=-Hs;gx<=Hs&&nH<MAXH;gx+=5){const px=gx+(r()-0.5)*3,pz=gz+(r()-0.5)*3;if(pl.rho(px,pz)>0.9||pl.streetAt(px,pz))continue;
+  {const SM=['chalupa','chata','dom'];let nSm=0;for(let gz=-Hs;gz<=Hs&&nH<MAXH&&nSm<Math.round(Hs*0.25);gz+=5)for(let gx=-Hs;gx<=Hs&&nH<MAXH&&nSm<Math.round(Hs*0.25);gx+=5){const px=gx+(r()-0.5)*3,pz=gz+(r()-0.5)*3;if(pl.rho(px,pz)>0.9||pl.streetAt(px,pz))continue;
       let best=null,bd=99;for(let k=0;k<16;k++){const a=k/16*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a);for(let d=2;d<=26;d+=1){if(pl.streetAt(px+dx*d,pz+dz*d)){if(d<bd){bd=d;best=[dx,dz]}break}}}if(!best)continue;
       const ty=SM[Math.floor(r()*SM.length)],v=Math.floor(r()*5),core=houseCore({type:ty,v}),rot=Math.atan2(best[0],best[1])+(r()-0.5)*0.1,lv=footOK(px,pz,rot,core.pw/2,core.pd/2);if(lv===false)continue;
       const rg=Math.max(0,Math.min(3,ringOf(px,pz)+CPROF.shift)),hsty=CPAL?(r()<0.18?CPAL.alt[Math.floor(r()*CPAL.alt.length)]:rg<=1?CPAL.inner:CPAL.outer):c.sty;
-      c.houses.push({x:c.x+px,z:c.z+pz,rot,top:c.h+lv,bot:c.h+lv-1,type:ty,func:r()<0.15?'warsztat':'dom',city:1,v,sty:hsty});occ.push({x:px,z:pz,hw:core.pw/2,hd:core.pd/2,r:rot});nH++}
-   let ny=0;for(let gz=-Hs;gz<=Hs&&ny<220;gz+=6)for(let gx=-Hs;gx<=Hs&&ny<220;gx+=6){const px=gx+(r()-0.5)*2,pz=gz+(r()-0.5)*2;if(pl.rho(px,pz)>0.9)continue;const lv=footOK(px,pz,0,4.5,4.5);if(lv===false)continue;c.yards.push([c.x+px,c.z+pz]);occ.push({x:px,z:pz,hw:4.5,hd:4.5,r:0});ny++}}
+      c.houses.push({x:c.x+px,z:c.z+pz,rot,top:c.h+lv,bot:c.h+lv-1,type:ty,func:r()<0.15?'warsztat':'dom',city:1,v,sty:hsty});occ.push({x:px,z:pz,hw:core.pw/2,hd:core.pd/2,r:rot});nH++;nSm++}
+   let ny=0;for(let gz=-Hs;gz<=Hs&&ny<320;gz+=6)for(let gx=-Hs;gx<=Hs&&ny<320;gx+=6){const px=gx+(r()-0.5)*2,pz=gz+(r()-0.5)*2;if(pl.rho(px,pz)>0.9)continue;const lv=footOK(px,pz,0,4.5,4.5);if(lv===false)continue;c.yards.push([c.x+px,c.z+pz]);occ.push({x:px,z:pz,hw:4.5,hd:4.5,r:0});ny++}}
   c.districts=DS.map(d=>({k:d.k,n:DNAME[d.k]||d.k,x:c.x+d.x,z:c.z+d.z}));
   if(c.gen===2&&c.port!=null){const ps=[[0,-1],[0,1],[-1,0],[1,0]][c.port];c.pier={a:[c.x+ps[0]*(Hs+2),c.z+ps[1]*(Hs+2)],b:[c.x+ps[0]*((c.portD||Hs+24)+8),c.z+ps[1]*((c.portD||Hs+24)+8)],y:WATER+1.35,w:2.0}}
   for(const h of c.houses){const k=h.kcastle?{w:20.9*h.ksc,d:25.2*h.ksc,ox:0,oz:-0.1*h.ksc,front:12.5*h.ksc,pw:46*h.ksc,pd:46*h.ksc}:h.arena?{w:19,d:19,ox:0,oz:0,front:9.5,pw:21,pd:21}:h.big?lmCore(h):houseCore(h);h.core=k;h.cx=h.x+k.ox*Math.cos(h.rot)+k.oz*Math.sin(h.rot);h.cz=h.z-k.ox*Math.sin(h.rot)+k.oz*Math.cos(h.rot)}
   // kolizje zamku: mury kurtynowe, wieże narożne i bramne (dziedziniec dostępny przez bramę; pałac+donżon to bryła rdzenia)
-  {const kc=c.houses.find(h=>h.kcastle);if(kc){c.cols=c.cols||[];const k=kc.ksc,cs=Math.cos(kc.rot),sn=Math.sin(kc.rot),HK=(KC_STY[c.race]||KC_STY.ludzie).hk,top=kc.top+9*HK*k,ttop=kc.top+(9*HK+8)*k;
+  {const kc=c.houses.find(h=>h.kcastle);if(kc){c.cols=c.cols||[];const k=kc.ksc,cs=Math.cos(kc.rot),sn=Math.sin(kc.rot),HK=(KC_STY[c.race]||KC_STY.ludzie).hk,top=kc.top+13*HK*k,ttop=kc.top+(13*HK+8)*k;
     const add=(lx,lz,w,d,t)=>{const x=kc.x+(lx*cs+lz*sn)*k,z=kc.z+(-lx*sn+lz*cs)*k,rw=Math.abs(cs)>0.5?w:d,rd=Math.abs(cs)>0.5?d:w;c.cols.push([x,z,rw/2*k,rd/2*k,t,1])};
     add(0,-17,34,2,top);add(-17,0,2,34,top);add(17,0,2,34,top);add(-10,17,14,2,top);add(10,17,14,2,top);
     for(const sx of [-1,1])for(const sz of [-1,1])add(sx*17,sz*17,7.6,7.6,ttop);for(const sx of [-1,1])add(sx*5,17.5,6,6,ttop);
@@ -84,9 +90,18 @@ function setupCity(c){
   for(let k=0;k<NV;k++){const A=pl.V[k],B=pl.V[(k+1)%NV];let ax=A[0],az=A[1],bx=B[0],bz=B[1];const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L;
     if(A[2]){ax+=ux*3.6;az+=uz*3.6}if(B[2]){bx-=ux*3.6;bz-=uz*3.6}const len=Math.hypot(bx-ax,bz-az);if(len<1)continue;
     const mx=(ax+bx)/2,mz=(az+bz)/2,onx=uz,onz=-ux,o=(onx*mx+onz*mz)>0?1:-1;const nx=onx*o,nz=onz*o;WS.push([c.x+mx,c.z+mz,len+(A[2]||B[2]?0:0.9),th,c.h+T,Math.atan2(nx,nz)])}
+  /* v180: wewnętrzny mur oddzielający Stare Miasto (rynek i zamek) od dalszych dzielnic — przerwy (bramy) tam, gdzie przechodzą ulice, baszty na końcach odcinków */
+  c.iwTow=[];if(c.iwF){const f=c.iwF,N=Math.max(24,Math.round(Math.PI*2*f*Hs/6)),P=[];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,rr=pl.R(a)*f;P.push([Math.cos(a)*rr,Math.sin(a)*rr])}
+    const blk=(x,z)=>{for(const [ox,oz] of [[0,0],[2.2,0],[-2.2,0],[0,2.2],[0,-2.2]])if(pl.streetAt(x+ox,z+oz)>=3)return true;return false};/* bramy tylko na głównych ulicach; boczne uliczki kończą się przy murze */
+    const bad=P.map((q,k)=>{const n=P[(k+1)%N];for(let t=0;t<=1.001;t+=0.25){const x=q[0]+(n[0]-q[0])*t,z=q[1]+(n[1]-q[1])*t;if(blk(x,z)||pl.inK(x,z,4)||Math.hypot(x-pl.M[0],z-pl.M[1])<pl.PR+3)return true}return false});
+    const ilv=c.lv?c.lv[0]:0,top=c.h+ilv+6.5;let start=bad.findIndex(b=>b);if(start<0)start=0;
+    for(let i=1;i<=N;i++){const k=(start+i)%N;if(bad[k])continue;const A=P[k],B=P[(k+1)%N],dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),mx=(A[0]+B[0])/2,mz=(A[1]+B[1])/2,ux=dx/L,uz=dz/L,onx=uz,onz=-ux,o=(onx*mx+onz*mz)>0?1:-1;
+      WS.push([c.x+mx,c.z+mz,L+0.9,1.9,top,Math.atan2(onx*o,onz*o)]);if(bad[(k+N-1)%N])c.iwTow.push([c.x+A[0],c.z+A[1]]);if(bad[(k+1)%N])c.iwTow.push([c.x+B[0],c.z+B[1]])}
+    c.iwTop=top}
   c.wsegs=WS;c.walls=[];for(const [x,z,len,t2,top,ang] of WS){const ux=Math.cos(ang),uz=-Math.sin(ang),n=Math.max(1,Math.ceil(len/1.8));for(let i=0;i<n;i++){const a=-len/2+(i+0.5)*len/n;c.walls.push([x+ux*a,z+uz*a,1.35,1.35,top])}}
   c.towers=[];for(let k=0;k<NV;k++){const V=pl.V[k];if(V[2])continue;if(k%2===0)c.towers.push([c.x+V[0],c.z+V[1],k%(NV/8)===0?3.4:2.6,k%(NV/8)===0?3.4:2.6,c.h+(k%(NV/8)===0?16:14.5)])}
   c.towers=c.towers.concat([[0,-Hs],[0,Hs],[-Hs,0],[Hs,0]].flatMap(([x,z])=>x===0?[[c.x-5.4,c.z+z,2.2,2.2,c.h+13.5],[c.x+5.4,c.z+z,2.2,2.2,c.h+13.5]]:[[c.x+x,c.z-5.4,2.2,2.2,c.h+13.5],[c.x+x,c.z+5.4,2.2,2.2,c.h+13.5]]));
+  for(const [x,z] of (c.iwTow||[]))c.towers.push([x,z,2.3,2.3,c.iwTop+4.5]);
   c.cols=(c.cols||[]).concat(c.walls,c.towers);
   c.npcs=genCityNpcs(c);addFarms(c);
 }
@@ -135,18 +150,18 @@ function genCityNpcs(c){
   if(r()<0.6)add('wedr',c.x+(r()-0.5)*16,c.z+(r()-0.5)*16,r()*6);
   if(c.pier){const ps=[[0,-1],[0,1],[-1,0],[1,0]][c.port],d=c.Hs-6.5;add('portowy',c.x+ps[0]*d+(ps[1]?4.5:0),c.z+ps[1]*d+(ps[0]?4.5:0),Math.atan2(ps[0],ps[1]))}
   add('najemnik',MX0+10.5,MZ0+2.2,-Math.PI/2);add('najemnik',MX0-2.2,MZ0-10.5,0);
-  /* v107: tłum na rynku i ludzie przed dużymi budynkami */for(let i=0;i<12;i++){const a2=r()*6.283,d=4+r()*9;add('mieszk',MX0+Math.cos(a2)*d,MZ0+Math.sin(a2)*d,r()*6.28)}
+  /* v107: tłum na rynku i ludzie przed dużymi budynkami */for(let i=0;i<4;i++){const a2=r()*6.283,d=4+r()*9;add('mieszk',MX0+Math.cos(a2)*d,MZ0+Math.sin(a2)*d,r()*6.28)}
   for(const h of c.houses){if(!h.big)continue;const fx=Math.sin(h.rot),fz=Math.cos(h.rot),f=h.core.front+3.5;for(let k=0;k<2;k++){const lat=(k?2.2:-2.2)+(r()-0.5);add('mieszk',h.x+fx*f+fz*lat,h.z+fz*f-fx*lat,h.rot)}}
   {const MK=[['owoce','Przekupka owocami','Przekupień owoców'],['sukno','Handlarka suknem','Handlarz suknem'],['ziola','Zielarka','Zielarz'],['garnki','Garncarka','Garncarz']];[1,3,5,7].forEach((si,k)=>{const [x,z,ry]=S(si);add('kupiec',x,z,ry);const n=list[list.length-1];n.mk=MK[k][0];n.roleN=MK[k][n.fem?1:2];n.qg=false})}
   assignQG(list);for(const n of list)if(n.role==='najemnik')n.merc=mercOffer(n,c);
   /* v154: więcej życia — spacerowicze na rynku, przed zamkiem i na ulicach, grupki rozmawiających (bez zleceń) */
   try{const pl=cityPlan(c),n0=list.length,free=(x,z)=>{const dx0=x-c.x,dz0=z-c.z;if(pl.rho(dx0,dz0)>0.93||pl.inK(dx0,dz0,1.5))return false;for(const h of c.houses){if(!h.core||Math.abs(h.x-x)>40||Math.abs(h.z-z)>40)continue;const cs=Math.cos(h.rot),sn=Math.sin(h.rot),dx=x-h.x,dz=z-h.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<h.core.pw/2+0.9&&Math.abs(lz)<h.core.pd/2+0.9)return false}return true};
     const loop=(pts)=>{if(pts.length<3||!pts.every(q=>free(q[0],q[1])))return false;add('mieszk',pts[0][0],pts[0][1],0);list[list.length-1].pp=pts;return true};
-    const PR=pl.PR||12;/* v160: tylko pierścień między fontanną a kramami (kramy na ~9,9 m i PR−2,2 m) */for(let i=0,ok=0;i<30&&ok<10;i++){const rr=3.8+r()*3.4,k=5+Math.floor(r()*3),a0=r()*6.283,dir=r()<0.5?1:-1,P=[];for(let j=0;j<k;j++){const a=a0+dir*j/k*6.283;P.push([MX0+Math.cos(a)*rr,MZ0+Math.sin(a)*rr])}if(loop(P))ok++}
+    const PR=pl.PR||12;/* v160: tylko pierścień między fontanną a kramami (kramy na ~9,9 m i PR−2,2 m) */for(let i=0,ok=0;i<30&&ok<4;i++){const rr=3.8+r()*3.4,k=5+Math.floor(r()*3),a0=r()*6.283,dir=r()<0.5?1:-1,P=[];for(let j=0;j<k;j++){const a=a0+dir*j/k*6.283;P.push([MX0+Math.cos(a)*rr,MZ0+Math.sin(a)*rr])}if(loop(P))ok++}
     const kc=c.houses.find(h=>h.kcastle);if(kc){const fx=Math.sin(kc.rot),fz=Math.cos(kc.rot),lx=fz,lz=-fx,K=kc.ksc||1;
       for(let i=0,ok=0;i<40&&ok<9;i++){const f0=(27+r()*12)*K,l0=(r()-0.5)*20*K,P=[];for(let j=0;j<4;j++){const f=f0+(r()-0.5)*9*K,l=l0+(r()-0.5)*12*K;P.push([kc.x+fx*f+lx*l,kc.z+fz*f+lz*l])}if(loop(P))ok++}
       for(let g=0,ok=0;g<12&&ok<3;g++){const f=(28+r()*10)*K,l=(r()-0.5)*18*K,x=kc.x+fx*f+lx*l,z=kc.z+fz*f+lz*l;if(!free(x,z))continue;ok++;const m=2+Math.floor(r()*2);for(let j=0;j<m;j++){const a=j/m*6.283+r()*0.4,px=x+Math.cos(a)*1.1,pz=z+Math.sin(a)*1.1;add('mieszk',px,pz,Math.atan2(x-px,z-pz));list[list.length-1].path=null}}}
-    for(let g=0,ok=0;g<16&&ok<4;g++){const a=r()*6.283,d=4+r()*3,x=MX0+Math.cos(a)*d,z=MZ0+Math.sin(a)*d;if(!free(x,z))continue;ok++;const m=2+Math.floor(r()*2);for(let j=0;j<m;j++){const b=j/m*6.283+r()*0.4,px=x+Math.cos(b)*1.1,pz=z+Math.sin(b)*1.1;add('mieszk',px,pz,Math.atan2(x-px,z-pz));list[list.length-1].path=null}}
+    for(let g=0,ok=0;g<16&&ok<2;g++){const a=r()*6.283,d=4+r()*3,x=MX0+Math.cos(a)*d,z=MZ0+Math.sin(a)*d;if(!free(x,z))continue;ok++;const m=2+Math.floor(r()*2);for(let j=0;j<m;j++){const b=j/m*6.283+r()*0.4,px=x+Math.cos(b)*1.1,pz=z+Math.sin(b)*1.1;add('mieszk',px,pz,Math.atan2(x-px,z-pz));list[list.length-1].path=null}}
     const NS=Math.min(26,8+Math.round(c.houses.length*0.08));for(let i=0;i<NS;i++)add('mieszk',c.x,c.z,0);
     for(let i=n0;i<list.length;i++){list[i].qg=false;list[i].owl=r()<0.4}
   }catch(e){window.__cnErr=String(e)}
@@ -242,10 +257,10 @@ function raceCityWall(c){const race=c.race,L=[];let SINK=L;const PARTS=[],P=(x,y
 // mury i wieże w skali domów z kitu (×BS), kolorami palet: kamień, ciemny kamień, dachówka, drewno — shader sam dorysowuje faktury
 function kitB(list){return voxGeo(deZ(vb(list).map(b=>[b[0]/BS,b[1]/BS,b[2]/BS,b[3]/BS,b[4]/BS,b[5]/BS,b[6]]),.031),.06)}
 // v122: duże zestawy ozdób (całe miasto) dzielone na kafle ~12 m — usuwanie migotania i składanie siatki działa na małych porcjach zamiast na tysiącach brył naraz
-function kitBT(list){if(list.length<500)return kitB(list);const T=new Map();for(const b of list){const k=Math.floor(b[0]/12)+'_'+Math.floor(b[2]/12);let a=T.get(k);if(!a){a=[];T.set(k,a)}a.push(b)}
-  const G=[...T.values()].map(kitB).filter(g=>g&&g.attributes.position.count);if(!G.length)return null;if(G.length===1)return G[0];
+function kitBT(list){if(list.length<500)return kitB(list);/* v177: deZ dla całej listy naraz (bryły na granicach kafli już nie migoczą), kafle tylko do składania siatki */const BB=deZ(vb(list).map(b=>[b[0]/BS,b[1]/BS,b[2]/BS,b[3]/BS,b[4]/BS,b[5]/BS,b[6]]),.031);const T=new Map(),TT=12*16/BS;for(const b of BB){const k=Math.floor((b[0]+b[3]/2)/TT)+'_'+Math.floor((b[2]+b[5]/2)/TT);let a=T.get(k);if(!a){a=[];a.__dz=1;T.set(k,a)}a.push(b)}
+  const G=[...T.values()].map(a=>voxGeo(a,.06)).filter(g=>g&&g.attributes.position.count);if(!G.length)return null;if(G.length===1)return G[0];
   const out=new THREE.BufferGeometry();for(const name of ['position','normal','color','aT']){const A0=G[0].attributes[name];if(!A0)continue;let n=0;for(const g of G)n+=g.attributes[name].array.length;const A=new A0.array.constructor(n);let o=0;for(const g of G){A.set(g.attributes[name].array,o);o+=g.attributes[name].array.length}out.setAttribute(name,new THREE.BufferAttribute(A,A0.itemSize,A0.normalized))}
-  for(const g of G)g.dispose();out.computeBoundingSphere();out.computeBoundingBox();return out}
+  for(const g of G)g.dispose();zfixGeo(out);out.computeBoundingSphere();out.computeBoundingBox();return out}
 function kingBanners(c){const H=vHerb(c),L0=[],WDD='#4a2f1d',G='#c9a24a';let L=L0;const PARTS=[];if(!c.wsegs)return null;
   for(const [x0,z0,len,th,top,ang] of c.wsegs){L=[];PARTS.push({L,ang,x:x0-c.x,z:z0-c.z});const lx=0,lz=0,Hh=top-c.h,long=true,out=1,o=th/2+0.5;
     for(let i=1;i<Math.floor(len/14);i++){const a=-len/2+i*14,bx=long?lx+a:lx+o*out,bz=long?lz+o*out:lz+a,ax=long?'z':(out>0?'x':'x-'),A=(u,y,w,h,d,col)=>L.push(long?[bx+u,y,bz,w,h,d,col]:[bx,y,bz+u,d,h,w,col]);

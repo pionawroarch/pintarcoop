@@ -81,7 +81,8 @@ const FTYPE={kuznia:()=> 'chalupa',piekarnia:()=> 'chalupa',spichlerz:()=> 'chat
 const CFTYPE={kuznia:()=> 'chalupa',piekarnia:()=> 'dom',spichlerz:()=> 'chata',kaplica:()=> 'wiezaDom',warsztat:()=> 'chalupa',dom:r=>['kamienica','kamienica','podcienia','dom'][Math.floor(r()*4)],sklep:()=> 'kupiec',karczma:()=> 'karczma'};
 // chaty rolników i rolnicy (po wygenerowaniu NPC, żeby nie przesuwać ich miejsc)
 function addFarms(v){const F=v.farm;if(!F)return;v.cols=v.cols||[];
-  F.huts.forEach((q,i)=>{const r=rngOf(v.id+'farm'+i),h={x:q.x,z:q.z,top:q.h,bot:q.h-1,rot:q.rot,type:'chata',v:Math.floor(r()*5),func:'farma',farm:1};const c=houseCore(h);h.core=c;h.cx=h.x+c.ox*Math.cos(h.rot)+c.oz*Math.sin(h.rot);h.cz=h.z-c.ox*Math.sin(h.rot)+c.oz*Math.cos(h.rot);v.houses.push(h);
+  F.huts.forEach((q,i)=>{const r=rngOf(v.id+'farm'+i),h={x:q.x,z:q.z,top:q.h,bot:q.h-1,rot:q.rot,type:q.sub?q.ty:'chata',v:Math.floor(r()*5),func:q.sub?q.fn:'farma',farm:q.sub?0:1,sub:q.sub?1:0,city:q.sub&&v.city?1:undefined};const c=houseCore(h);h.core=c;h.cx=h.x+c.ox*Math.cos(h.rot)+c.oz*Math.sin(h.rot);h.cz=h.z-c.ox*Math.sin(h.rot)+c.oz*Math.cos(h.rot);v.houses.push(h);
+    if(q.sub){/* przedmieście: mieszkaniec przed co trzecim domem */if(i%3===0){const R=RACES[v.race],fem=r()<0.5,pool=fem?R.f:R.m;v.npcs.push({id:v.id+':przedm'+i,vid:v.id,role:'mieszk',fem,name:pool[Math.floor(r()*pool.length)],roleN:fem?'Mieszkanka przedmieścia':'Mieszkaniec przedmieścia',x:q.x+Math.sin(q.rot)*5.2,z:q.z+Math.cos(q.rot)*5.2,ry:q.rot,skin:rpick(r,R.skin),hair:rpick(r,R.hair),cloth:rpick(r,['#8a6a3a','#6a5a3a','#7a3a2a','#5a6a3a','#4a5a7a']),race:v.race,qg:false})}return}
     const R=RACES[v.race],fem=r()<0.4,pool=fem?R.f:R.m,p=F.plots.reduce((a,b)=>Math.hypot(b.x-q.x,b.z-q.z)<Math.hypot(a.x-q.x,a.z-q.z)?b:a,F.plots[0]);
     v.npcs.push({id:v.id+':rolnik'+i,vid:v.id,role:'mieszk',fem,name:pool[Math.floor(r()*pool.length)],roleN:fem?'Rolniczka':'Rolnik',x:q.x+Math.sin(q.rot)*5.5,z:q.z+Math.cos(q.rot)*5.5,ry:q.rot,skin:rpick(r,R.skin),hair:rpick(r,R.hair),cloth:rpick(r,['#8a6a3a','#6a5a3a','#7a3a2a','#5a6a3a']),race:v.race,qg:false,plot:p,farmer:1})});
   for(const q of F.mills)v.cols.push([q.x,q.z,2.2,2.2,q.h+9])}
@@ -137,7 +138,8 @@ function houseDecor0(L,h,v,city,dgS){const c=h.core,yo=h.top-v.h,ox=h.x-v.x,oz=h
     for(let x=sl+0.5;x<sr;x+=1)seg(x,f+0.06,1.02,0.14),seg(x,c.oz-c.d/2-0.06,1.02,0.14);for(let z=c.oz-c.d/2+0.5;z<f;z+=1)seg(sl-0.06,z,0.14,1.02),seg(sr+0.06,z,0.14,1.02);
     // stopnie pod drzwiami, gdy teren przed wejściem jest niżej niż próg
     {const [wx,wz]=W2(c.ox,f+0.9),g=dgS(wx,wz),gap=yo-g;if(gap>0.25&&gap<3.5){const n=Math.min(6,Math.ceil(gap/0.3));for(let i=0;i<n;i++){const top=yo-(i+1)*gap/n;HL.push([c.ox,(top+g)/2,f+0.45+i*0.42,1.7,Math.max(0.1,top-g+gap/n),0.44,i%2?SKD:SK])}}}}}
-function decorGeo(v,forMap){DTREE=[];DLAMP=[];const mk=forMap?'_dgMissM':'_dgMiss';v[mk]=0;DGY=(x,z)=>{let h=colAt(v.x+x,v.z+z);if(h==null){h=mapHeightAt(v.x+x,v.z+z);if(h==null||!forMap)v[mk]=1}return h==null?0:Math.max(-12,Math.min(12,h-v.h))};/* dekoracje w jednostkach świata (kitB dzieli przez BS, siatka ×BS) */try{return decorGeo0(v)}finally{try{const Z=doorZones(v);if(DTREE)DTREE=DTREE.filter(([x,z])=>!v.houses.some(h=>{if(!h.core)return false;const dx=x-(h.x-v.x),dz=z-(h.z-v.z),c=Math.cos(h.rot),sn=Math.sin(h.rot),lx=dx*c-dz*sn,lz=dx*sn+dz*c,m=h.kcastle?4:2.2;return Math.abs(lx)<h.core.pw/2+m&&Math.abs(lz)<h.core.pd/2+m+(h.kcastle?4:0)}));if(DTREE)DTREE=DTREE.filter(([x,z])=>!Z.some(([zx,zz,fx,fz,lat,fw])=>{const rx=x-zx,rz=z-zz,f=rx*fx+rz*fz;return f>-1&&f<fw+1.5&&Math.abs(rx*fz-rz*fx)<lat+1.6}))}catch(_){}v._trees=DTREE;v._lamps=DLAMP;DTREE=null;DGY=null;DLAMP=null}}
+let DGFM=false;/* v162: dekoracje budowane dla mapy — bez drobnego wypełnienia, nie nadpisują drzew/latarni miasta w grze */
+function decorGeo(v,forMap){DTREE=[];DLAMP=[];DGFM=!!forMap;const mk=forMap?'_dgMissM':'_dgMiss';v[mk]=0;DGY=(x,z)=>{let h=colAt(v.x+x,v.z+z);if(h==null){h=mapHeightAt(v.x+x,v.z+z);if(h==null||!forMap)v[mk]=1}return h==null?0:Math.max(-12,Math.min(12,h-v.h))};/* dekoracje w jednostkach świata (kitB dzieli przez BS, siatka ×BS) */try{return decorGeo0(v)}finally{try{const Z=doorZones(v);if(DTREE)DTREE=DTREE.filter(([x,z])=>!v.houses.some(h=>{if(!h.core)return false;const dx=x-(h.x-v.x),dz=z-(h.z-v.z),c=Math.cos(h.rot),sn=Math.sin(h.rot),lx=dx*c-dz*sn,lz=dx*sn+dz*c,m=h.kcastle?4:2.2;return Math.abs(lx)<h.core.pw/2+m&&Math.abs(lz)<h.core.pd/2+m+(h.kcastle?4:0)}));if(DTREE)DTREE=DTREE.filter(([x,z])=>!Z.some(([zx,zz,fx,fz,lat,fw])=>{const rx=x-zx,rz=z-zz,f=rx*fx+rz*fz;return f>-1&&f<fw+1.5&&Math.abs(rx*fz-rz*fx)<lat+1.6}))}catch(_){}if(!forMap){v._trees=DTREE;v._lamps=DLAMP}DTREE=null;DGY=null;DLAMP=null;DGFM=false}}
 function doorZones(v){const Z=[];for(const h of v.houses){if(!h.core||h.castle)continue;const [dx,dz]=doorOf(h),fx=Math.sin(h.rot),fz=Math.cos(h.rot);Z.push([dx-v.x-fx*0.4,dz-v.z-fz*0.4,fx,fz,h.arena||h.big?2.1:1.05,h.arena||h.big?4.5:3.0,h.top-v.h+2.1])}return Z}
 let DROT=null;
 function decorGeo0(v){DROT=[];try{return decorGeo00(v)}finally{DROT=null}}
@@ -226,7 +228,7 @@ function decorGeo00(v){const L=[],r=rngOf('decor'+v.id);
     {const gr2=rngOf('sedge'+v.id);let ne=0;for(const s2 of pl.ST){if(s2.k>=4)continue;for(let i=0;i<s2.p.length-1&&ne<450;i++){const [x0,z0]=s2.p[i],[x1,z1]=s2.p[i+1],tx=x1-x0,tz=z1-z0,tl=Math.hypot(tx,tz);if(tl<0.01)continue;for(let t=gr2()*3;t<tl&&ne<450;t+=2+gr2()*4){const sd=gr2()<0.5?1:-1,o=s2.w/2+0.15+gr2()*0.4,x=x0+tx*t/tl-tz/tl*sd*o,z=z0+tz*t/tl+tx/tl*sd*o;if(!free(x,z,0.2)||pl.streetAt(x,z))continue;const y=DGY?DGY(x,z):0;for(let k=0;k<3;k++){const h=0.18+gr2()*0.25;L.push([x+(gr2()-.5)*0.4,y+h/2,z+(gr2()-.5)*0.4,0.06,h,0.06,k%2?'#5a9a3c':'#6aa846'])}ne++}}}}}
     // podwórka między domami: ogródki, studnie, kurniki, place z drzewem
     /* v154: wypełnienie pustych skrawków między domami: drzewa, krzewy, sągi drewna, beczki, grządki, stogi, wozy, ławki */
-    if(v.city){const HO=v.houses.filter(h=>h.core).map(h=>[h.x-v.x,h.z-v.z,h.core.pw/2,h.core.pd/2,Math.cos(h.rot),Math.sin(h.rot)]),free=(x,z,m)=>!HO.some(([hx,hz,hw,hd,c2,s2])=>{const dx=x-hx,dz=z-hz;return Math.abs(dx*c2-dz*s2)<hw+m&&Math.abs(dx*s2+dz*c2)<hd+m})&&!pl.inK(x,z,2)&&Math.hypot(x-pl.M[0],z-pl.M[1])>pl.PR+2,fr=rngOf('cfill'+v.id),YD=(v.yards||[]).map(q=>[q[0]-v.x,q[1]-v.z]),nearY=(x,z)=>YD.some(q=>Math.abs(q[0]-x)<5.6&&Math.abs(q[1]-z)<5.6),stN=(x,z)=>pl.streetAt(x,z)||pl.streetAt(x+1.7,z)||pl.streetAt(x-1.7,z)||pl.streetAt(x,z+1.7)||pl.streetAt(x,z-1.7);let nf=0;
+    if(v.city&&!DGFM){const HO=v.houses.filter(h=>h.core).map(h=>[h.x-v.x,h.z-v.z,h.core.pw/2,h.core.pd/2,Math.cos(h.rot),Math.sin(h.rot)]),free=(x,z,m)=>!HO.some(([hx,hz,hw,hd,c2,s2])=>{const dx=x-hx,dz=z-hz;return Math.abs(dx*c2-dz*s2)<hw+m&&Math.abs(dx*s2+dz*c2)<hd+m})&&!pl.inK(x,z,2)&&Math.hypot(x-pl.M[0],z-pl.M[1])>pl.PR+2,fr=rngOf('cfill'+v.id),YD=(v.yards||[]).map(q=>[q[0]-v.x,q[1]-v.z]),nearY=(x,z)=>YD.some(q=>Math.abs(q[0]-x)<5.6&&Math.abs(q[1]-z)<5.6),stN=(x,z)=>pl.streetAt(x,z)||pl.streetAt(x+1.7,z)||pl.streetAt(x-1.7,z)||pl.streetAt(x,z+1.7)||pl.streetAt(x,z-1.7);let nf=0;
       const CND=[];for(let gz=-Hs;gz<=Hs;gz+=3.6)for(let gx=-Hs;gx<=Hs;gx+=3.6){const x=gx+(fr()-0.5)*1.4,z=gz+(fr()-0.5)*1.4;if(pl.rho(x,z)>0.9||!free(x,z,1.1)||stN(x,z)||nearY(x,z))continue;CND.push([x,z])}for(let i=CND.length-1;i>0;i--){const j=Math.floor(fr()*(i+1));const q=CND[i];CND[i]=CND[j];CND[j]=q}v._nc=CND.length;
       for(const [x,z] of CND){if(nf>=1300)break;
         const t=fr(),ax=fr()<0.5,y=DGY?DGY(x,z):0;nf++;
@@ -346,8 +348,8 @@ function buildVillage(v){
   const pm=new THREE.Mesh(plaza,matB);pm.position.set(v.x,ph,v.z);if(plaza.userData.kit)pm.scale.setScalar(BS);pm.castShadow=true;g.add(pm)}
   v.props=[{x:v.x,z:v.z,r:v.city?2.3:1.4}];
   for(const n of v.npcs){n.m=makeNpc(n);n.m.userData.noVox=1;n.m.position.set(n.x,ph,n.z);n.m.rotation.y=n.ry;n.m.add(nameTag(n.name+' · '+n.roleN,n.role==='starszy'?'#ffd34d':n.role==='kupiec'?'#7dd87d':n.role==='kowal'?'#ff9d6b':'#9fb6c8'));g.add(n.m);
-    if(n.role==='kupiec'){const s=new THREE.Mesh(boxes(stallBoxes(n)),matB);s.userData.stall=1;n.stall=s;g.add(s)}
-    if(n.role==='kowal'){const a=new THREE.Mesh(boxes([[0,0.35,0,0.5,0.7,0.5,'#5a3d24'],[0,0.8,0,1.0,0.25,0.45,'#4a4a52'],[0.6,0.8,0,0.3,0.12,0.25,'#4a4a52']]),matB);n.anvil=a;g.add(a)}}
+    if(n.role==='kupiec'){const s=new THREE.Mesh(boxes(stallBoxes(n)),matB);s.userData.stall=1;s.userData.noVox=1;/* v211: kram ma własną kolizję (lada) w villageCollide — nie utrwalamy go w wokselach w złym miejscu */s.position.set(n.x+Math.sin(n.ry)*1.3,ph,n.z+Math.cos(n.ry)*1.3);s.rotation.y=n.ry;n.stall=s;g.add(s)}
+    if(n.role==='kowal'){const a=new THREE.Mesh(boxes([[0,0.35,0,0.5,0.7,0.5,'#5a3d24'],[0,0.8,0,1.0,0.25,0.45,'#4a4a52'],[0.6,0.8,0,0.3,0.12,0.25,'#4a4a52']]),matB);a.userData.noVox=1;n.anvil=a;g.add(a)}}
   g.position.set(0.0071,0,0.0093);/* ściany osady nie leżą w płaszczyznach ścian klifów terenu (siatka świata) */
   scene.add(g);
 }
@@ -449,7 +451,7 @@ function npcTick(dt){
         if(fx>110||fz>110){if(!n.hid&&n.m.visible){n.m.visible=false;n._farH=1}}else if(n._farH){n._farH=0;if(!n.hid)n.m.visible=true}
         npcLOD(n,(fx>26||fz>26)&&!(dlg&&dlg.n===n));
         if(far&&!(dlg&&dlg.n===n)){n._acc=(n._acc||0)+dt;n._fi=((n._fi||0)+1)&3;if(n._fi)continue;dt=Math.min(n._acc,0.5);n._acc=0}}
-      {const talk=dlg&&dlg.n===n;if(talk){n.run=null;if(n.hid){n.hid=false;n.m.visible=true}n.m.rotation.y=Math.atan2(player.p.x-n.x,player.p.z-n.z)}const nearE=v._dg&&n.role!=='straz'&&(v._dgL||[]).some(e=>Math.abs(e.p.x-n.x)<14&&Math.abs(e.p.z-n.z)<14&&Math.hypot(e.p.x-n.x,e.p.z-n.z)<14);if(nearE)n._hideT=performance.now();const want=!talk&&!v.wander&&((night&&!(n.owl&&hour<23.6&&hour>4.2)&&(n.role==='mieszk'||n.role==='wedr'||n.farmer))||nearE||(n._hideT&&performance.now()-n._hideT<6000));
+      {const talk=dlg&&dlg.n===n;if(talk){n.run=null;if(n.hid){n.hid=false;n.m.visible=true}n.m.rotation.y=Math.atan2(player.p.x-n.x,player.p.z-n.z)}const nearE=v._dg&&n.role!=='straz'&&(v._dgL||[]).some(e=>Math.abs(e.p.x-n.x)<14&&Math.abs(e.p.z-n.z)<14&&Math.hypot(e.p.x-n.x,e.p.z-n.z)<14);if(nearE)n._hideT=performance.now();const want=!talk&&!v.wander&&((night&&!(n.owl&&hour<23.6&&hour>4.2)&&!qNpcSet().has(n.id)&&(n.role==='mieszk'||n.role==='wedr'||n.farmer))||nearE||(n._hideT&&performance.now()-n._hideT<6000));
         if(want&&!n.hid){if(v._dg&&!n.inside){if(!n.run){let hb=null,hd=1e9;for(const h of v.houses){const d=Math.hypot((h.cx??h.x)-n.x,(h.cz??h.z)-n.z);if(d<hd){hd=d;hb=h}}n.run=hb?[hb.cx??hb.x,hb.cz??hb.z]:[v.x,v.z]}
             const dx=n.run[0]-n.x,dz=n.run[1]-n.z,d=Math.hypot(dx,dz);if(d>1.4){const s=Math.min(d,AIP.npcRun*dt);n.x+=dx/d*s;n.z+=dz/d*s;n.m.position.x=n.x;n.m.position.z=n.z;n.m.rotation.y=Math.atan2(dx,dz);const G=n.m.userData.g;if(G)animChar(G,4,dt,false,false);if(dlg&&dlg.n===n)closeDialog();continue}}
           n.hid=true;n.m.visible=false;n.run=null;if(dlg&&dlg.n===n)closeDialog()}
@@ -574,8 +576,8 @@ function chatCands(){const out=[],p=player.p;
 function chatTick(dt){const now=performance.now()/1000;
   // trwające rozmowy
   for(let i=CHAT.on.length-1;i>=0;i--){const c=CHAT.on[i],[a,b]=c.p;const bad=!a.m||!b.m||(dlg&&(dlg.n===a||dlg.n===b))||Math.hypot(a.x-b.x,a.z-b.z)>6||a.hid||b.hid;
-    if(bad||now>c.next&&c.i>=c.L.length){chatBubble(a,null);chatBubble(b,null);a.chat=b.chat=null;CHAT.cd.set(a.id,now+20+Math.random()*30);CHAT.cd.set(b.id,now+20+Math.random()*30);CHAT.on.splice(i,1);continue}
-    if(now>=c.next){const sp=c.i%2?b:a,ls=c.i%2?a:b;chatBubble(ls,null);chatBubble(sp,c.L[c.i],now);const len=c.L[c.i].length;c.i++;c.next=now+Math.max(2.6,Math.min(6,1.4+len*0.055))}
+    if(bad||now>=c.next&&c.i>=c.L.length||!c.L){chatBubble(a,null);chatBubble(b,null);a.chat=b.chat=null;CHAT.cd.set(a.id,now+20+Math.random()*30);CHAT.cd.set(b.id,now+20+Math.random()*30);CHAT.on.splice(i,1);continue}
+    if(now>=c.next){const sp=c.i%2?b:a,ls=c.i%2?a:b;chatBubble(ls,null);const ln=String(c.L[c.i]||'…');chatBubble(sp,ln,now);const len=ln.length;c.i++;c.next=now+Math.max(2.6,Math.min(6,1.4+len*0.055))}
     for(const [m,o] of [[a,b],[b,a]]){m.chatFace=Math.atan2(o.x-m.x,o.z-m.z)}}
   CHAT.t-=dt;if(CHAT.t>0)return;CHAT.t=0.8;if(CHAT.on.length>=4)return;
   const C=chatCands().filter(n=>!n.chat&&(CHAT.cd.get(n.id)||0)<now);
@@ -621,7 +623,8 @@ function voxPoint(x,y,z){const L=VOX.get(vkey(Math.floor(x/VOXC),Math.floor(z/VO
 TICKS.push(()=>{try{voxTick()}catch(e){console.warn('vox',e);VQ.shift()}});
 // czy punkt jest wewnątrz bryły budynku / muru / struktury (bez przesuwania) — dla pocisków
 function solidAt(x,y,z){if(voxPoint(x,y,z))return true;for(const v of villages.values()){if(!v||Math.abs(v.x-x)>45+(v.Hs||0)||Math.abs(v.z-z)>45+(v.Hs||0))continue;
-    for(const h of v.houses){if(!h.core||Math.abs(h.x-x)>(h.big?20:14)||Math.abs(h.z-z)>(h.big?20:14))continue;if(y>h.top+(h.big?LMK[h.func].hgt:6.5)||y<h.top-0.5)continue;const k=h.core,c=Math.cos(h.rot),s=Math.sin(h.rot),dx=x-h.cx,dz=z-h.cz,lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)<k.w/2&&Math.abs(lz)<k.d/2)return true}
+    /* v162: gdy domy osady mają już kolizje wokselowe (prawdziwy kształt ścian i dachów), nie używamy pudełek do top+6,5 m — to one zatrzymywały strzały nad dachami */
+    if(!(typeof VOWN!=='undefined'&&VOWN.has(v.id)))for(const h of v.houses){if(!h.core||Math.abs(h.x-x)>(h.big?20:14)||Math.abs(h.z-z)>(h.big?20:14))continue;if(y>h.top+(h.big?LMK[h.func].hgt:6.5)||y<h.top-0.5)continue;const k=h.core,c=Math.cos(h.rot),s=Math.sin(h.rot),dx=x-h.cx,dz=z-h.cz,lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)<k.w/2&&Math.abs(lz)<k.d/2)return true}
     if(v.cols)for(const [cx,cz,hw,hd,top] of v.cols)if(y<top-0.05&&Math.abs(x-cx)<hw&&Math.abs(z-cz)<hd)return true}
   for(const s of structs.values()){if(!s||!s.cols||Math.abs(s.x-x)>48||Math.abs(s.z-z)>48)continue;for(const [cx,cz,hw,hd,top] of s.cols)if(y<top-0.05&&Math.abs(x-cx)<hw&&Math.abs(z-cz)<hd)return true}
   return false}
@@ -640,6 +643,8 @@ function villageCollide(p){const me=p===player.p;
     if(v.props&&(!v._pg||v._pgN!==v.props.length)){const G=new Map();for(const q of v.props){const k=Math.floor(q.x/8)*65536+Math.floor(q.z/8);let a=G.get(k);if(!a){a=[];G.set(k,a)}a.push(q)}v._pg=G;v._pgN=v.props.length}
     const PN=[];if(v._pg){const cx=Math.floor(p.x/8),cz=Math.floor(p.z/8);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=v._pg.get((cx+i)*65536+cz+j);if(a)for(const q of a)PN.push(q)}}
     for(const q of PN){const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz),mn=q.r+PR;if(d<mn&&d>1e-4&&p.y<v.h+3){p.x=q.x+dx/d*mn;p.z=q.z+dz/d*mn}}
+    /* v211: kolizja kramów na targu — lada (2,6 × 1,1 m, wys. 1,1 m) w miejscu, gdzie kram faktycznie stoi */
+    if(v.npcs)for(const n of v.npcs){const st=n.stall;if(!st||Math.abs(st.position.x-p.x)>3||Math.abs(st.position.z-p.z)>3)continue;if(p.y>=st.position.y+1.08)continue;const c=Math.cos(st.rotation.y),s=Math.sin(st.rotation.y),dx=p.x-st.position.x,dz=p.z-st.position.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const ex=1.3+PR-Math.abs(lx),ez=0.55+PR-Math.abs(lz);if(ex>0&&ez>0){if(ex<ez)lx+=Math.sign(lx||1)*ex;else lz+=Math.sign(lz||1)*ez;p.x=st.position.x+lx*c+lz*s;p.z=st.position.z-lx*s+lz*c}}
     if(v.cols)for(const [cx,cz,hw,hd,top,kc] of v.cols){if(p.y>=top-0.05||(kc&&vox))continue;const ex=hw+PR-Math.abs(p.x-cx),ez=hd+PR-Math.abs(p.z-cz);if(ex>0&&ez>0){if(ex<ez)p.x+=Math.sign(p.x-cx||1)*ex;else p.z+=Math.sign(p.z-cz||1)*ez}}}
 }
 function housesNear(v,x,z){/* v118: siatka domów 16 m — zamiast przeglądać wszystkie domy miasta */if(!v._hg||v._hgN!==v.houses.length){const G=new Map();for(const h of v.houses){const k=Math.floor(h.x/16)*65536+Math.floor(h.z/16);let a=G.get(k);if(!a){a=[];G.set(k,a)}a.push(h)}v._hg=G;v._hgN=v.houses.length}
@@ -718,9 +723,9 @@ function questKill(L){
     const pas=EDEF[L.et]&&EDEF[L.et].passive;let inc=0;
     if(q.type==='trophy'&&L.et===q.et&&Math.random()<0.6)inc=1;
     if(q.type==='elite'&&L.el)inc=1;
-    if(q.type==='night'&&!pas&&(hour<5.5||hour>20.5))inc=1;
-    if(q.type==='defend'&&!pas&&Math.hypot(L.p[0]-q.mark[0],L.p[2]-q.mark[1])<180)inc=1;
-    if(q.type==='siege'&&!pas&&(hour<5.5||hour>20.5)&&Math.hypot(L.p[0]-q.mark[0],L.p[2]-q.mark[1])<200)inc=1;
+    if(q.type==='night'&&!pas&&(hour<5.8||hour>=19.5))inc=1;
+    if(q.type==='defend'&&!pas&&Math.hypot(L.p[0]-q.mark[0],L.p[2]-q.mark[1])<180+((villages.get(q.vid)||{}).Hs||0))inc=1;/* v164: liczone od murów miasta, nie od środka */
+    if(q.type==='siege'&&!pas&&(hour<5.8||hour>=19.5)&&Math.hypot(L.p[0]-q.mark[0],L.p[2]-q.mark[1])<200+((villages.get(q.vid)||{}).Hs||0))inc=1;
     if(q.type==='bounty'&&EDEF[L.et]&&(EDEF[L.et].boss||EDEF[L.et].giant))inc=1;
     if(inc)questInc(q)}
   const v=inVillage(L.p[0],L.p[2],75);if(v&&(!W.flags['prot'+v.id]||Date.now()-W.flags['prot'+v.id]>20000)){W.flags['prot'+v.id]=Date.now();addRep(v.race,1,true)}
@@ -733,13 +738,17 @@ function questTick(dt){
     q.pts.forEach((pt,i)=>{const key=q.id+':'+i;let o=qPick.find(x=>x.key===key);
       if(pt[2]){if(o){scene.remove(o.m);qPick.splice(qPick.indexOf(o),1)}return}
       const d=Math.hypot(pt[0]-player.p.x,pt[1]-player.p.z);
-      if(!o&&d<S.rd*C){const h=colAt(pt[0],pt[1]);if(h===null)return;const m=new THREE.Mesh(boxes([[0,0.25,0,0.1,0.5,0.1,'#3c7a2e'],[0,0.55,0,0.4,0.3,0.4,q.col],[0.2,0.35,0,0.25,0.12,0.25,'#4f9a3e']]),new THREE.MeshLambertMaterial({vertexColors:true,emissive:new THREE.Color(q.col),emissiveIntensity:0.5}));const b=new THREE.Mesh(new THREE.BoxGeometry(0.06,2.5,0.06),new THREE.MeshBasicMaterial({color:q.col,transparent:true,opacity:0.5}));b.position.y=1.6;m.add(b);m.position.set(pt[0],h,pt[1]);scene.add(m);o={key,m};qPick.push(o)}
+      if(!o&&d<S.rd*C){let h=colAt(pt[0],pt[1]);if(h===null)return;/* v164: znajdźka w wodzie lub w murze — przeniesiona na najbliższy suchy, wolny teren */if(h<WATER+0.3||wetAt(pt[0],pt[1],h)||solidAt(pt[0],h+0.8,pt[1])){let nb=null;for(let r=3;r<=70&&!nb;r+=3)for(let k=0;k<16;k++){const a=k/16*6.283,x=pt[0]+Math.cos(a)*r,z=pt[1]+Math.sin(a)*r,hh=colAt(x,z);if(hh!==null&&hh>=WATER+0.3&&!wetAt(x,z,hh)&&!solidAt(x,hh+0.8,z)){nb=[x,z,hh];break}}if(nb){pt[0]=nb[0];pt[1]=nb[1];h=nb[2];if(q.mark&&q.pts.length===1)q.mark=[nb[0],nb[1]]}}const m=new THREE.Mesh(boxes([[0,0.25,0,0.1,0.5,0.1,'#3c7a2e'],[0,0.55,0,0.4,0.3,0.4,q.col],[0.2,0.35,0,0.25,0.12,0.25,'#4f9a3e']]),new THREE.MeshLambertMaterial({vertexColors:true,emissive:new THREE.Color(q.col),emissiveIntensity:0.5}));const b=new THREE.Mesh(new THREE.BoxGeometry(0.06,2.5,0.06),new THREE.MeshBasicMaterial({color:q.col,transparent:true,opacity:0.5}));b.position.y=1.6;m.add(b);m.position.set(pt[0],h,pt[1]);scene.add(m);o={key,m};qPick.push(o)}
       if(o&&d<1.6&&!P2.dead){pt[2]=1;q.have++;qNet({k:'qinc',id:q.id,by:1,pt:i,nm:S.name});scene.remove(o.m);qPick.splice(qPick.indexOf(o),1);toast(q.item+': '+q.have+'/'+q.n,q.col);if(q.have>=q.n){q.done=true;toast('Zebrane! Wróć do: '+q.gname,'#ffd34d')}saveW();renderJournalIfOpen()}});
   }
   for(let i=qPick.length-1;i>=0;i--){const o=qPick[i];o.m.rotation.y+=dt;if(!W.quests.some(q=>o.key.startsWith(q.id+':'))){scene.remove(o.m);qPick.splice(i,1)}}
   // herszt: poproś hosta o pojawienie się, gdy jesteś blisko
   qspawnT-=dt;
   for(const q of W.quests){if(q.type!=='boss'||q.done||qspawnT>0)continue;
+    /* v162: czempion/herszt nie może czekać w wodzie — znacznik przenoszony na najbliższy suchy ląd (to samo liczą wszyscy gracze) */
+    if(!q._lk&&q.mark&&Math.hypot(q.mark[0]-player.p.x,q.mark[1]-player.p.z)<160){const h0=colAt(q.mark[0],q.mark[1]);if(h0!==null){q._lk=1;if(h0<WATER+0.2||wetAt(q.mark[0],q.mark[1],h0)){let best=null;
+      for(let r=4;r<=160&&!best;r+=4)for(let k=0;k<24;k++){const a=k/24*6.283,x=q.mark[0]+Math.cos(a)*r,z=q.mark[1]+Math.sin(a)*r,h=colAt(x,z);if(h!==null&&h>=WATER+0.4&&!wetAt(x,z,h)&&!inVillage(x,z,20)){best=[x,z];break}}
+      if(best){q.mark=[Math.round(best[0]),Math.round(best[1])];saveW()}}}}
     if(Math.hypot(q.mark[0]-player.p.x,q.mark[1]-player.p.z)<55&&![...enemies.values()].some(e=>e.qid===q.id)){qspawnT=4;const def={id:q.id,et:q.et,lvl:q.lvl,x:q.mark[0],z:q.mark[1],name:q.bname,guards:q.guards||0};
       if(isAuth())spawnQuestBoss(def);else NET.tr.send({t:'qspawn',from:NET.id,def})}}
 }
@@ -747,6 +756,7 @@ function spawnQuestBoss(def){
   if([...enemies.values()].some(e=>e.qid===def.id))return;
   let x=def.x,z=def.z,h=colAt(x,z);
   for(let i=0;i<24&&(h===null||h<WATER);i++){x=def.x+Math.cos(i)*i;z=def.z+Math.sin(i)*i;h=colAt(x,z)}
+  for(let r=28;r<=120&&(h===null||h<WATER);r+=6)for(let k=0;k<20;k++){const a=k/20*6.283;x=def.x+Math.cos(a)*r;z=def.z+Math.sin(a)*r;h=colAt(x,z);if(h!==null&&h>=WATER)break}
   if(h===null||h<WATER)return;
   const qlv=Math.max(def.lvl,partyLvlAt(x,z)+1),d0=EDEF[def.et]||EDEF.wilk,max=Math.round(HPM*d0.hp*(1+0.38*(qlv-1))*5);
   const e={id:eSeq++,t:def.et,lvl:qlv,elite:true,p:new THREE.Vector3(x,h,z),vx:0,vz:0,ry:0,hp:max,max,st:0,cd:0,wind:0,tgt:null,prov:0,wan:null,dieT:0,flash:0,speed:0,qid:def.id,qn:def.name};
@@ -762,7 +772,7 @@ function dlgShow(text,opts){
   const n=dlg.n,t=tierOf(W.rep[n.race]);
   $('dlgname').textContent=n.name;$('dlgrole').textContent=n.roleN+' · '+RACES[n.race].n+' · ';const s=document.createElement('span');s.textContent=TIERS[t][1]+' ('+Math.round(W.rep[n.race])+')';s.style.color=TIERS[t][2];$('dlgrole').appendChild(s);
   $('dlgtext').textContent=text;dlg.opts=opts;
-  $('dlgopts').innerHTML=opts.map((o,i)=>`<button data-o="${i}" ${o[2]?'disabled':''}><kbd>${i+1}</kbd> ${esc(o[0])}</button>`).join('');$('dlg').hidden=false;/* v140: kursor widoczny w rozmowie */try{if(document.pointerLockElement)document.exitPointerLock()}catch(_){}
+  $('dlgopts').innerHTML=opts.map((o,i)=>o[3]?smOpt(o,i):`<button data-o="${i}" ${o[2]?'disabled':''}><kbd>${i+1}</kbd> ${esc(o[0])}</button>`).join('');$('dlgopts').classList.toggle('smgrid',opts.some(o=>o[3]));$('dlg').hidden=false;/* v140: kursor widoczny w rozmowie */try{if(document.pointerLockElement)document.exitPointerLock()}catch(_){}
 }
 $('dlgopts').onclick=e=>{const b=e.target.closest('[data-o]');if(b&&dlg)dlg.opts[+b.dataset.o][1]()};
 function greet(n){const t=tierOf(W.rep[n.race]),R=RACES[n.race],r=rngOf('g'+n.id+Math.floor(Date.now()/60000));
@@ -775,7 +785,7 @@ function dlgFerry(){const here=dlg.n,me=villages.get(here.vid),L=portList().filt
   if(o.length<2)return dlgShow('Nie znam jeszcze innych portów, do których mógłbyś popłynąć promem. Mogę ci jednak sprzedać mapę wysp.',[o[0],['Wróć.',()=>dlgRoot()]]);o.push(['Wróć.',()=>dlgRoot()]);dlgShow('Prom odpływa, kiedy tylko zechcesz. Dokąd płyniemy?',o)}
 const ISLE={list:[],cb:null};function isleQuery(cb){ISLE.cb=cb;const w=workers[0];w.busy++;w.postMessage({type:'isl',seed:S.seed,x:player.p.x,z:player.p.z,sx:S.spawn[0],sz:S.spawn[2]})}
 // wyprawa: kapitan wskazuje najbliższą wyspę z lochami — oznaczenie na mapie dla całej drużyny, płyniecie łodzią (B), dwuosobowa łódź mieści kompana
-function dlgExpedition(){isleQuery(list=>{if(!list.length)return dlgShow('Nie słyszałem o żadnej wyspie z lochami w tej okolicy. Popytaj w innym porcie.',[['Wróć.',()=>dlgRoot()]]);
+function dlgExpedition(){isleQuery(list=>{if(!dlg)return;/* v172: odpowiedź po zamknięciu rozmowy */if(!list.length)return dlgShow('Nie słyszałem o żadnej wyspie z lochami w tej okolicy. Popytaj w innym porcie.',[['Wróć.',()=>dlgRoot()]]);
   const o=list.slice(0,4).map(([x,z])=>{const d=Math.hypot(x-player.p.x,z-player.p.z),cost=Math.round(30+d/40);return[`Wyspa ${Math.round(d)} kroków stąd (${dirName(x-player.p.x,z-player.p.z)}) — mapa za ${cost} zł`,()=>{if((INV.gold||0)<cost)return dlgRoot('Za mało złota na mapę.');INV.gold-=cost;saveInv();updHud();
     const n={id:'isl'+Math.round(x)+'_'+Math.round(z),x:Math.round(x),z:Math.round(z),ic:'⚓',txt:'Wyspa z lochami',col:'#4ac8ff',by:S.name};noteAdd(n,true);toast('⚓ Wyspa zaznaczona na mapie. Zwoduj łódź (B) — kompan może się dosiąść jako pasażer.','#4ac8ff');closeDialog()}]});
   o.push(['Wróć.',()=>dlgRoot()]);dlgShow('Za morzem leżą wyspy, na których stoją stare lochy — pełne skarbów i potworów. Sprzedam ci mapę, a łódź zwodujesz sam.',o)})}
@@ -783,13 +793,16 @@ function dirName(dx,dz){const a=(Math.atan2(dx,-dz)*180/Math.PI+360)%360;return[
 function ferryTo(v){if(VH.mode===1)exitBoat();const ps=[[0,-1],[0,1],[-1,0],[1,0]][v.port],d=v.Hs-8,x=v.x+ps[0]*d,z=v.z+ps[1]*d;player.p.set(x,(colAt(x,z)??v.h)+1.2,z);player.v.set(0,0,0);camY=null;holdIfUnloaded();toast('⛵ Prom przybija do portu: '+v.name,'#cfe8ff');sfx('splash',0.6);for(const f of FOL)f.p.set(x+1.5,player.p.y,z+1.5);if(PET)PET.p.set(x-1.5,player.p.y,z-1.5)}
 function buyRod(){if(INV.rod)return dlgRoot();if((INV.gold||0)<40)return dlgRoot('Wędka kosztuje 40 złota.');INV.gold-=40;INV.rod=1;saveInv();updHud();sfx('coin');dlgRoot('Proszę, wędka. Stań nad wodą albo w łodzi i naciśnij U, żeby zarzucić.')}
 function dlgRoot(msg){
+  if(!dlg||!dlg.n)return;
   if(dlg.n&&dlg.n.pret)return dlgPret(dlg.n);
   const n=dlg.n,t=tierOf(W.rep[n.race]),opts=[];
-  if(t===0){dlgShow(greet(n),[bye]);return}
+  if(t===0){/* v164: wrogo nastawiona osada nie blokuje oddania wykonanego zadania ani przesyłki */const md=W.quests.find(q=>q.giver===n.id&&q.done),dd=W.quests.find(q=>q.type==='deliver'&&q.to===n.id&&!q.done);const o=[];if(md)o.push(['Zadanie wykonane.',()=>dlgReward(md)]);if(dd)o.push(['Mam dla ciebie list od: '+dd.gname,()=>{dd.done=true;finishQuest(dd,n,false)}]);o.push(bye);dlgShow(greet(n),o);return}
   const dq=W.quests.find(q=>q.type==='deliver'&&q.to===n.id&&!q.done);
   if(dq)opts.push(['Mam dla ciebie list od: '+dq.gname,()=>{dq.done=true;finishQuest(dq,n,false)}]);
   const mine=W.quests.find(q=>q.giver===n.id);
   if(mine&&mine.done)opts.push(['Zadanie wykonane.',()=>dlgReward(mine)]);
+  /* v161: gdy zleceniodawcy nie ma (zginął, zniknął po przebudowie osady), zadanie odbiera starszy/król tej osady */
+  if(!mine&&(n.role==='starszy'||n.role==='krol')){const v=villages.get(n.vid),lost=W.quests.find(q=>q.done&&q.type!=='deliver'&&((q.vid===n.vid&&!(v&&(v.npcs||[]).some(m=>m.id===q.giver&&!m.dead)))||!villages.get(q.vid)));if(lost)opts.push(['Zadanie od: '+lost.gname+' — wykonane.',()=>dlgReward(lost)])}
   else if(mine)opts.push(['O moim zadaniu…',()=>dlgShow(mine.desc+(mine.n>1?` Postęp: ${mine.have}/${mine.n}.`:''),[['Porzucam to zadanie.',()=>{qNet({k:'qdel',id:mine.id,nm:S.name});W.quests.splice(W.quests.indexOf(mine),1);addRep(n.race,-3);saveW();dlgRoot(n.fem?'Szkoda. Myślałam, że można na tobie polegać.':'Szkoda. Myślałem, że można na tobie polegać.')}],['Wracam do pracy.',()=>dlgRoot()]])]);
   if(canOfferQuest(n))opts.push(['Masz dla mnie jakieś zadanie?',()=>dlgOffer()]);
   else if(n.qg&&!mine&&W.quests.length>=QMAX)opts.push(['Masz dla mnie jakieś zadanie?',()=>dlgShow('Widzę, że masz pełne ręce roboty ('+W.quests.length+' zadań). Ukończ albo porzuć któreś w dzienniku (J), wtedy wróć.',[['Dobrze.',()=>dlgRoot()]])]);
@@ -797,6 +810,7 @@ function dlgRoot(msg){
     opts.unshift(['Wasza Wysokość… (pokłoń się)',()=>dlgShow(`Witaj w ${realm}. ${n.fem?'Moje':'Moje'} miasto ${kn} pamięta tych, którzy mu służą. Mów, czego chcesz od korony.`,[['Opowiedz o królestwie.',()=>dlgShow(rpick(rngOf('kr'+Date.now()),[`Granice ${realm} sięgają dalej, niż sięga wzrok z najwyższej wieży. Na rubieżach grasują bandy — korona płaci za każdą rozbitą.`,`Nasi przodkowie wznieśli te mury z kamienia wydobytego w górach. Póki stoją, ${kn} nie upadnie.`,`Na arenie walczą najlepsi z całego królestwa. Zwycięzcy turnieju zasiadają przy moim stole.`]),[['Dziękuję, Wasza Wysokość.',()=>dlgRoot()]])],
       ...(W.oath[n.vid]?[]:[['Przysięgam wierność koronie.',()=>{W.oath[n.vid]=Date.now();addRep(n.race,12);INV.gold+=150;saveInv();saveW();updHud();sfx('cheer',0.5);toast('Złożyłeś przysięgę wierności. +150 zł, reputacja wśród: '+RACES[n.race].n,'#ffd34d');dlgRoot('Powstań, rycerzu '+kn+'. Od dziś drzwi zamku stoją przed tobą otworem.')}]]),
       ['Wrócę później.',()=>dlgRoot()]])])}
+  try{opts.push(...raceDlgOpts(n))}catch(err){console.warn('dialog rasy',err)}
   if(n.trav)opts.push(...dlgTrav(n));
   if(n.role==='kupiec')opts.push(['Pokaż towary.',()=>dlgShop()],['Chcę coś sprzedać.',()=>dlgSell()],['Na czym tu można zarobić w handlu?',()=>dlgShow(tradeRumor(n),[['Dzięki, pokaż towary.',()=>dlgShop()],['Wróć.',()=>dlgRoot()]])]);if(n.role==='kupiec'&&(!n.trav||n.kind==='karawana'))opts.push([n.trav?'Sprzedacie zwierzę juczne lub wierzchowca?':'Chcę kupić wierzchowca.',()=>dlgMounts()]);
   if(n.role==='kowal')opts.push(['Ulepsz mój ekwipunek.',()=>dlgSmith()]);
@@ -851,7 +865,7 @@ function dlgBeggar(){
     ['Idź do roboty, darmozjadzie!',()=>{W.flags[f]=2;addKarma(-2);addRep(n.race,-5);dlgRoot('…Pamiętaj, los lubi się odwracać.')}]]);
 }
 // sklep i kowal
-const itemVal=it=>Math.round((10+it.lvl*8)*[1,2.6,6.5,16,42][it.rar||0]*(1+0.3*(it.up||0)));
+const itemVal=it=>Math.round((10+it.lvl*8)*[1,2.6,6.5,16,42,100,240,600][it.rar||0]*(1+0.3*(it.up||0)));
 const pmod=n=>PRICE[tierOf(W.rep[n.race])]*(hasP('handlarz')?0.85:1)*(Date.now()<FAIR.until?0.8:1)*(typeof vGrowMod==='function'?vGrowMod(n):1);
 const SHOPST=new Map();function shopStock(n){const v=villages.get(n.vid),k=n.id+'|'+Math.floor(Date.now()/600000);let st=SHOPST.get(k);if(!st){st=(n.rare?[0,1,2,3,4,5]:[0,1,2,3]).map(i=>genItem(Math.max(v?v.lvl:1,HERO.lvl-1),n.rare?8:i===3?4:0));SHOPST.set(k,st);if(SHOPST.size>40)SHOPST.delete(SHOPST.keys().next().value)}return st}
 // ===== okno handlu: towary kupca i plecak gracza jako siatki przedmiotów z ikonami 3D, jak w ekwipunku =====
@@ -886,12 +900,21 @@ $('tradesell').onclick=e=>{const b=e.target.closest('[data-tsell]');if(b)tradeSe
 $('tradeclose').onclick=()=>tradeClose();
 function dlgSell(pg){tradeOpen(dlg.n,'sell')}
 
+/* v203: pozycje kowala z ikoną 3D przedmiotu i podglądem zmian statystyk */
+function smIcon(it,up){let src='';try{src=itemIcon(it)||''}catch(_){}const c=(RAR[it.rar||0]||RAR[0]).c;return `<span class="smic" style="border-color:${c}">${src?`<img src="${src}" alt="">`:'<i>⚒</i>'}${up?`<b>+${up}</b>`:''}</span>`}
+function smDiff(a,b){const A=statLines(a),B=statLines(b),ma=new Map(A.map(x=>[x[0]+'|'+(A.filter(y=>y[0]===x[0]).indexOf(x)),x[1]])),out=[];
+  B.forEach(x=>{const k=x[0]+'|'+B.filter(y=>y[0]===x[0]).indexOf(x);if(!ma.has(k))out.push(`<span class="smn">${esc(x[0])}: ${esc(String(x[1]))} <em>nowe</em></span>`);else if(String(ma.get(k))!==String(x[1]))out.push(`<span class="smc">${esc(x[0])}: ${esc(String(ma.get(k)))} → <em>${esc(String(x[1]))}</em></span>`);ma.delete(k)});
+  for(const [k,v] of ma){const nm=k.split('|')[0];if(nm!=='Wygląd')out.push(`<span class="smr">${esc(nm)}: ${esc(String(v))} <em>znika</em></span>`)}return out}
+function smOpt(o,i){const M=o[3],it=M.it,nx=M.nx;let body='';
+  if(nx){const d=smDiff(it,nx);body=d.length?d.join(''):'<span class="smx">bez zmian statystyk</span>'}else if(M.txt)body=`<span class="smx">${esc(M.txt)}</span>`;else body=statLines(it).filter(x=>x[0]!=='Wygląd').slice(0,4).map(x=>`<span class="smx">${esc(x[0])}: ${esc(String(x[1]))}</span>`).join('');
+  const ic=smIcon(it,it.up||0)+(nx&&(nx.rar!==it.rar||(nx.up||0)!==(it.up||0))?'<span class="smar">→</span>'+smIcon(nx,nx.up||0):'');
+  return `<button data-o="${i}" class="smi" ${o[2]?'disabled':''}><kbd>${i+1}</kbd><span class="smics">${ic}</span><span class="smt"><b style="color:${(RAR[it.rar||0]||RAR[0]).c}">${esc(o[0])}</b>${body?`<span class="smd">${body}</span>`:''}</span></button>`}
 function dlgSmith(){
   const n=dlg.n,pm=pmod(n),opts=[];
   for(const [k,nm] of SLOTS){const it=INV.eq[k];if(!it)continue;const up=it.up||0;
-    if(up>=10){opts.push([`${it.name} +10 — maksymalnie ulepszone`,()=>{},true]);continue}
+    if(up>=10){opts.push([`${it.name} +10 — maksymalnie ulepszone`,()=>{},true,{it}]);continue}
     const cost=Math.round(25*it.lvl*Math.pow(up+1,1.5)*(it.rar+1)*0.6*pm);
-    opts.push([`${it.name}${up?' +'+up:''} → +${up+1} — ${cost} zł`,()=>{if(INV.gold<cost)return toast('Za mało złota','#ff8a7a');INV.gold-=cost;it.up=up+1;afterInv();toast(it.name+' +'+it.up,RAR[it.rar].c);dlgSmith()}])}
+    opts.push([`${it.name}${up?' +'+up:''} → +${up+1} — ${cost} zł`,()=>{if(INV.gold<cost)return toast('Za mało złota','#ff8a7a');INV.gold-=cost;it.up=up+1;afterInv();toast(it.name+' +'+it.up,RAR[it.rar].c);dlgSmith()},false,{it,nx:Object.assign({},it,{up:up+1})}])}
   opts.push(['⚜ Zbroje frakcji (dla przyjaciół ludu)…',()=>dlgRaceArmor()]);
   opts.push(['🔥 Przetop zbędne łupy na materiały…',()=>dlgSalvage()],['⚒ Ulepsz za materiały (sztaby, esencja)…',()=>dlgUpMat()]);
   opts.push(['⚒ Przekuj przedmiot na wyższą rzadkość…',()=>dlgReforge()],['💎 Osadź klejnot…',()=>dlgGem()],['✨ Zaczaruj broń (ogień, wybuch, mróz, trucizna, burza)…',()=>dlgEnchant()]);
@@ -899,14 +922,14 @@ function dlgSmith(){
   dlgShow(`Każde ulepszenie to +10% obrażeń, obrony i zdrowia przedmiotu, do +10. Masz ${INV.gold} złota i ${matTxt()}.`,opts);
 }
 function dlgReforge(){const n=dlg.n,pm=pmod(n),opts=[];
-  for(const [k] of SLOTS){const it=INV.eq[k];if(!it||it.base==='latarnia')continue;if(it.rar>=4){opts.push([`${it.name} — już legendarny`,()=>{},true]);continue}
+  for(const [k] of SLOTS){const it=INV.eq[k];if(!it||it.base==='latarnia')continue;if(it.rar>=RAR.length-1){opts.push([`${it.name} — już ${RAR[it.rar].n.toLowerCase()}`,()=>{},true,{it}]);continue}
     const cost=Math.round(60*it.lvl*Math.pow(it.rar+1,2)*pm);
-    opts.push([`${it.name}: ${RAR[it.rar].n} → ${RAR[it.rar+1].n} — ${cost} zł`,()=>{if(INV.gold<cost)return toast('Za mało złota','#ff8a7a');INV.gold-=cost;it.rar++;for(const s of ['dmg','def','hp'])if(it[s])it[s]=+(it[s]*1.22).toFixed(1);sfx('lvl');afterInv();toast('Przekuto: '+it.name+' ('+RAR[it.rar].n+')',RAR[it.rar].c);dlgReforge()}])}
+    opts.push([`${it.name}: ${RAR[it.rar].n} → ${RAR[it.rar+1].n} — ${cost} zł`,()=>{if(INV.gold<cost)return toast('Za mało złota','#ff8a7a');INV.gold-=cost;it.rar++;for(const s of ['dmg','def','hp'])if(it[s])it[s]=+(it[s]*1.22).toFixed(1);sfx('lvl');afterInv();toast('Przekuto: '+it.name+' ('+RAR[it.rar].n+')',RAR[it.rar].c);dlgReforge()},false,{it,nx:(()=>{const q=Object.assign({},it,{rar:it.rar+1});for(const s of ['dmg','def','hp'])if(q[s])q[s]=+(q[s]*1.22).toFixed(1);return q})()}])}
   opts.push(['Wróć.',()=>dlgSmith()]);dlgShow(`Przekucie podnosi rzadkość przedmiotu o jeden poziom i wzmacnia go o 22%. Wygląd broni też się zmienia. Masz ${INV.gold} złota.`,opts)}
 function dlgGem(sel){const n=dlg.n,pm=pmod(n),opts=[];
-  if(!sel){for(const [k,nm] of SLOTS){const it=INV.eq[k];if(!it||it.base==='latarnia')continue;opts.push([`${it.name}${it.gem?' (ma: '+GEMS[it.gem][0]+')':''}`,()=>dlgGem(k)])}opts.push(['Wróć.',()=>dlgSmith()]);return dlgShow('W który przedmiot osadzić klejnot? Przedmiot mieści jeden klejnot; nowy zastępuje stary.',opts)}
+  if(!sel){for(const [k,nm] of SLOTS){const it=INV.eq[k];if(!it||it.base==='latarnia')continue;opts.push([`${it.name}${it.gem?' (ma: '+GEMS[it.gem][0]+')':''}`,()=>dlgGem(k),false,{it}])}opts.push(['Wróć.',()=>dlgSmith()]);return dlgShow('W który przedmiot osadzić klejnot? Przedmiot mieści jeden klejnot; nowy zastępuje stary.',opts)}
   const it=INV.eq[sel];const cost=Math.round(40*it.lvl*pm);
-  for(const g in GEMS){const tmp={gem:g,lvl:it.lvl};opts.push([`${GEMS[g][0]}: ${gemTxt(tmp)} — ${cost} zł`,()=>{if(INV.gold<cost)return toast('Za mało złota','#ff8a7a');INV.gold-=cost;it.gem=g;sfx('coin');afterInv();toast(GEMS[g][0]+' osadzony w: '+it.name,GEMS[g][1]);dlgGem()}])}
+  for(const g in GEMS){const tmp={gem:g,lvl:it.lvl};opts.push([`${GEMS[g][0]}: ${gemTxt(tmp)} — ${cost} zł`,()=>{if(INV.gold<cost)return toast('Za mało złota','#ff8a7a');INV.gold-=cost;it.gem=g;sfx('coin');afterInv();toast(GEMS[g][0]+' osadzony w: '+it.name,GEMS[g][1]);dlgGem()},false,{it,nx:Object.assign({},it,{gem:g})}])}
   opts.push(['Wróć.',()=>dlgGem()]);dlgShow(`Wybierz klejnot dla: ${it.name}. Masz ${INV.gold} złota.`,opts)
 }
 
@@ -922,7 +945,17 @@ function toggleJournal(){const j=$('journal');j.hidden=!j.hidden;if(!j.hidden){t
 $('jbody').onclick=e=>{{const t=e.target.closest('[data-tq]');if(t){const q=W.quests[+t.dataset.tq];if(q){W.trackQ=q.id;saveW();qtrT=0;renderJournal()}return}}const b=e.target.closest('[data-ab]');if(!b)return;const q=W.quests[+b.dataset.ab];qNet({k:'qdel',id:q.id,nm:S.name});W.quests.splice(+b.dataset.ab,1);addRep(q.race,-3);saveW();renderJournal()};
 $('jtabq').onclick=()=>{jtab='q';renderJournal()};$('jtabr').onclick=()=>{jtab='r';renderJournal()};$('jclose').onclick=toggleJournal;$('jbtn').onclick=toggleJournal;
 /* v138: śledzone zadanie pod nazwą biomu — postęp i strzałka kierunku */
-function qTarget(q){if(q.done){if(q.type==='deliver')return null;const v=villages.get(q.vid);return v?[v.x,v.z,'Wróć do: '+q.gname]:null}
+/* v161: znacznik oddania zadania wskazuje zleceniodawcę (jego bieżące miejsce), a nie środek osady/zamek */
+function qGiver(q){const v=villages.get(q.vid);if(!v)return null;const n=(v.npcs||[]).find(n=>n.id===q.giver);return n?{n,v,x:n.x,z:n.z}:{n:null,v,x:v.x,z:v.z}}
+/* v164: zleceniodawcy i adresaci przesyłek nie chowają się nocą — inaczej nie dało się oddać zadania */
+let _qns=null,_qnsT=0;function qNpcSet(){const t=performance.now();if(!_qns||t-_qnsT>1000){_qnsT=t;_qns=new Set();for(const q of (W&&W.quests)||[]){_qns.add(q.giver);if(q.to)_qns.add(q.to)}}return _qns}
+function qElderNear(){let b=null,bd=1e9;for(const v of villages.values()){if(!v||!v.npcs||v.wander)continue;const n=v.npcs.find(m=>m.role==='starszy'||m.role==='krol');if(!n)continue;const d=Math.hypot(n.x-player.p.x,n.z-player.p.z);if(d<bd){bd=d;b=n}}return b}
+function qNestNear(){let b=null,bd=1e9;for(const [k,n] of NESTS){if(!n||n.dead)continue;const x=n.x??(n.p&&n.p.x),z=n.z??(n.p&&n.p.z);if(x==null)continue;const d=Math.hypot(x-player.p.x,z-player.p.z);if(d<bd){bd=d;b=[x,z]}}return b}
+function qTarget(q){if(q.done){if(q.type==='deliver')return null;const g=qGiver(q);if(g)return [g.x,g.z,'Wróć do: '+q.gname];const e=qElderNear();return e?[e.x,e.z,'Oddaj u: '+e.name]:null}
+  if(q.type==='deliver'){const v=villages.get(q.toVid),n=v&&(v.npcs||[]).find(m=>m.id===q.to);if(n)return [n.x,n.z,null]}
+  if(q.type==='nest'){const n=qNestNear();if(n)return [n[0],n[1],null]}
+  if(q.type==='bounty'){let b=null,bd=1e9;for(const st of structs.values()){if(!st||!(st.type==='loch'||st.type==='jaskinia'))continue;const d=Math.hypot(st.x-player.p.x,st.z-player.p.z);if(d<bd){bd=d;b=st}}if(b)return [b.x,b.z,null]}/* v171: łowca głów — wskazuje najbliższy loch (bossowie lochów) */
+  if((q.type==='kill'||q.type==='trophy'||q.type==='elite')&&!q.mark){let b=null,bd=260;for(const e of enemies.values()){if(e.st===2)continue;if(q.type==='elite'?!(e.elite||e.rar):e.t!==q.et)continue;const d=Math.hypot(e.p.x-player.p.x,e.p.z-player.p.z);if(d<bd){bd=d;b=e}}if(b)return [b.p.x,b.p.z,null]}
   if(q.pts){let b=null,bd=1e9;for(const p of q.pts){if(p[2])continue;const d=Math.hypot(p[0]-player.p.x,p[1]-player.p.z);if(d<bd){bd=d;b=p}}if(b)return[b[0],b[1],null]}
   if(q.mark)return[q.mark[0],q.mark[1],null];return null}
 function trackedQ(){if(!W||!W.quests||!W.quests.length)return null;const vis=W.quests.filter(q=>!(q.done&&q.type==='deliver'));if(!vis.length)return null;return vis.find(q=>q.id===W.trackQ)||vis[0]}
@@ -936,7 +969,7 @@ let qtrT=0;function qTrackTick(dt){qtrT-=dt;if(qtrT>0)return;qtrT=0.05;const el=
   const vis=W.quests.filter(x=>!(x.done&&x.type==='deliver')),rest=vis.filter(x=>x!==q).slice(0,2);
   const QH=`<div class="qt1">${arr}<span><b>${esc(q.title)}</b><small>${esc(prog)}${dist?' · '+dist:''}</small></span></div>`+rest.map(x=>`<div class="qt2${x.done?' ok':''}">${x.done?'✓':'•'} ${esc(x.title)} <em>${x.done?'wróć po nagrodę':(x.n>1?x.have+'/'+x.n:'w toku')}</em></div>`).join('')+(vis.length>3?`<div class="qt2">+${vis.length-3} w dzienniku [J]</div>`:'');/* v145: DOM przebudowywany tylko przy zmianie treści */if(el._h!==QH){el._h=QH;el.innerHTML=QH}el.hidden=false}
 TICKS.push(qTrackTick);TICKS.push(dt=>{try{if(pitch<-0.5&&!P3.chg&&!isBow())pitch+=(-0.5-pitch)*Math.min(1,dt*6)}catch(_){}});
-function questMarks(){const l=[];for(const q of W.quests){if(q.done&&q.type!=='deliver'){const v=villages.get(q.vid);if(v)l.push([v.x,v.z,'#ffd34d'])}else if(!q.done&&q.mark)l.push([q.mark[0],q.mark[1],'#ffd34d']);else if(!q.done&&q.pts)for(const p of q.pts)if(!p[2])l.push([p[0],p[1],q.col])}return l}
+function questMarks(){const l=[];for(const q of W.quests){if(q.done&&q.type!=='deliver'||(!q.done&&(q.type==='deliver'||q.type==='nest'||q.type==='bounty'))){const t=qTarget(q);if(t)l.push([t[0],t[1],'#ffd34d'])}else if(!q.done&&q.mark)l.push([q.mark[0],q.mark[1],'#ffd34d']);else if(!q.done&&q.pts)for(const p of q.pts)if(!p[2])l.push([p[0],p[1],q.col])}return l}
 
 function villSeen(v){return v&&!!W.seen[v.id]}
 function npcMarks(){
@@ -944,4 +977,4 @@ function npcMarks(){
     const s=project(n.x,n.m.position.y+2.75*RACES[n.race].hs,n.z);if(!s)continue;const b=barFor('n'+n.id,'mk');if(b.firstChild.textContent!==n.mark){b.firstChild.textContent=n.mark;b.classList.toggle('qdone',n.mark==='?');b.classList.toggle('svc',n.mark!=='?'&&n.mark!=='!')}const sc=Math.max(0.6,Math.min(1.25,14/Math.max(6,d)+0.45));b.style.transform=`translate(${s[0]}px,${s[1]}px) translate(-50%,-100%) scale(${sc.toFixed(2)})`}}
 }
 
-Object.assign(PROJ,{poison:{spd:22,g:5,life:2,geo:()=>boxes([[0,0,0,0.34,0.34,0.34,'#7dff8a'],[0,0,-0.22,0.2,0.2,0.3,'#3f9a3a']])},curse:{spd:18,g:0,life:2.2,geo:()=>boxes([[0,0,0,0.36,0.36,0.36,'#c48aff'],[0,0,-0.25,0.2,0.2,0.34,'#7a3ad0']])}});
+Object.assign(PROJ,{water:{spd:24,g:7,life:2.2,geo:()=>boxes([[0,0,0,0.4,0.4,0.4,'#7ac8ff'],[0,0,-0.25,0.26,0.26,0.34,'#bfe8ff'],[0,0,0.12,0.22,0.22,0.2,'#ffffff']])},poison:{spd:22,g:5,life:2,geo:()=>boxes([[0,0,0,0.34,0.34,0.34,'#7dff8a'],[0,0,-0.22,0.2,0.2,0.3,'#3f9a3a']])},curse:{spd:18,g:0,life:2.2,geo:()=>boxes([[0,0,0,0.36,0.36,0.36,'#c48aff'],[0,0,-0.25,0.2,0.2,0.34,'#7a3ad0']])}});

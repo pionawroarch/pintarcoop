@@ -5,18 +5,30 @@ const CPLC=new WeakMap();
 function cityPlan(c){{const q=CPLC.get(c);if(q)return q}const r=cpRng('plan'+c.id),Hs=c.Hs,TAU=Math.PI*2;
   // obrys: promień murów zależny od kąta; na osiach (bramy) dokładnie Hs, pomiędzy cofnięty i falujący
   const ph=[r()*TAU,r()*TAU,r()*TAU],am=[0.5+r()*0.5,0.3+r()*0.4,0.2+r()*0.3];
-  const Rf=a=>{const q=((a%(Math.PI/2))+Math.PI/2)%(Math.PI/2),gd=Math.min(q,Math.PI/2-q),near=Math.max(0,1-gd/0.2),bl=near*near*(3-2*near);const n=0.5+0.5*(am[0]*Math.sin(3*a+ph[0])+am[1]*Math.sin(5*a+ph[1])+am[2]*Math.sin(9*a+ph[2]))/(am[0]+am[1]+am[2]);return Hs*(bl+(1-bl)*(0.84+0.13*n))};
+  /* v179: każde miasto ma własny kształt (owal po skosie, jajo, nerka, płatki, nieregularny) — żadne nie jest kwadratowe.
+     Składowe sin(2a), sin(4a), sin(6a) (także mnożone przez cos(a−φ)) są równe zeru na osiach, więc bramy zostają dokładnie w odległości Hs */
+  const SHP=Math.floor(r()*5),sa=r()*TAU,sg=()=>r()<0.5?-1:1;let A2=0,B2=0,A4=0,A6=0;
+  if(SHP===0){A2=sg()*(0.7+r()*0.3)}else if(SHP===1){A2=sg()*(0.5+r()*0.3);B2=sg()*(0.5+r()*0.3)}else if(SHP===2){A2=sg()*0.5;A4=sg()*(0.3+r()*0.2)}else if(SHP===3){A4=sg()*0.4;A6=sg()*(0.35+r()*0.2);A2=sg()*0.3}else{A2=sg()*r()*0.7;B2=sg()*r()*0.6;A4=sg()*r()*0.35;A6=sg()*r()*0.25}
+  const S0=a=>Math.sin(2*a)*(A2+B2*Math.cos(a-sa))+A4*Math.sin(4*a)+A6*Math.sin(6*a);let smx=1e-6,smn=-1e-6;for(let i=0;i<360;i++){const v=S0(i/360*TAU);if(v>smx)smx=v;if(v<smn)smn=v}
+  const SK=Math.min(0.15/smx,0.3/(-smn));
+  const Rf=a=>{const q=((a%(Math.PI/2))+Math.PI/2)%(Math.PI/2),gd=Math.min(q,Math.PI/2-q),near=Math.max(0,1-gd/0.2),bl=near*near*(3-2*near);const n=(am[0]*Math.sin(3*a+ph[0])+am[1]*Math.sin(5*a+ph[1])+am[2]*Math.sin(9*a+ph[2]))/(am[0]+am[1]+am[2]);const nr=Math.max(0,1-gd/0.38),b2=nr*nr*(3-2*nr);return Hs*(1+S0(a)*SK+(1-bl)*0.035*n)*(0.91+0.09*b2)};/* przy bramach łagodny występ, poza nimi mur ~9% bliżej — miasto nie rośnie */
   const tp=[r()*TAU,r()*TAU];const rho=(x,z)=>{const a=Math.atan2(z,x);return Math.hypot(x,z)/Rf(a)};
   const rhoN=(x,z)=>{const a=Math.atan2(z,x);return Math.hypot(x,z)/Rf(a)+0.035*Math.sin(3*a+tp[0])+0.02*Math.sin(7*a+tp[1])};
   // wieloboczny mur (wierzchołki co ~11 m, bramy na osiach)
   const NV=Math.max(24,Math.round(TAU*Hs*0.9/11/4)*4),V=[];for(let k=0;k<NV;k++){const a=k/NV*TAU,rr=Rf(a);V.push([Math.cos(a)*rr,Math.sin(a)*rr,k%(NV/4)===0?1:0])}
   // zamek: w ćwiartce cq, w połowie drogi do muru, frontem (wielokrotność 90°) do środka
   // zamek w samym środku miasta; rynek przed jego bramą (kierunek wg miasta), główne ulice dochodzą do rynku pierścieniem
-  const ksc=1,kx=0,kz=0,KR=23*ksc+1.5,PD=[[0,1],[1,0],[0,-1],[-1,0]][Math.floor(r()*4)],krot=Math.atan2(PD[0],PD[1]),kf=[PD[0],PD[1]];
+  const ksc=1,KR=23*ksc+1.5;let kx=0,kz=0,PD=[[0,1],[1,0],[0,-1],[-1,0]][Math.floor(r()*4)];
+  /* v181: zamek nie zawsze w środku — czasem w połowie drogi do muru albo przy samym murze (jak Wawel), frontem do miasta; rynek przed bramą zamku */
+  {const rk=cpRng('kpos'+c.id),mode=rk(),q=Math.floor(rk()*4),a=Math.PI/4+q*Math.PI/2+(rk()-0.5)*0.5;const PR0=17;
+    if(mode>0.3&&Hs>85){const far=mode>0.65;const dmax=Rf(a)*0.93-KR*1.42-3,d=far?dmax:Math.min(dmax,Rf(a)*0.45);if(d>KR*0.8){const tx=Math.round(Math.cos(a)*d),tz=Math.round(Math.sin(a)*d);
+      const cx=-tx,cz=-tz,P0=Math.abs(cx)>Math.abs(cz)?[Math.sign(cx),0]:[0,Math.sign(cz)];const mx=tx+P0[0]*(KR+PR0+5),mz=tz+P0[1]*(KR+PR0+5),rr=Math.hypot(mx,mz)/Rf(Math.atan2(mz,mx));
+      if(rr<0.72){kx=tx;kz=tz;PD=P0}}}}
+  const krot=Math.atan2(PD[0],PD[1]),kf=[PD[0],PD[1]];
   const castle={x:kx,z:kz,rot:krot,ksc,R:KR,fx:kf[0],fz:kf[1]};
   const inK=(x,z,m)=>Math.abs(x-kx)<KR+(m||0)&&Math.abs(z-kz)<KR+(m||0);
   // ulice jako łamane: główne od bram do rynku, pierścienie, przecznice, zaułki, ulica przymurna
-  const ST=[],PR=17,MX=Math.round(kf[0]*(KR+PR+5)),MZ=Math.round(kf[1]*(KR+PR+5)),M=[MX,MZ];
+  const ST=[],PR=17,MX=Math.round(kx+kf[0]*(KR+PR+5)),MZ=Math.round(kz+kf[1]*(KR+PR+5)),M=[MX,MZ];
   const wob=(p0,p1,amp,n,seed)=>{const rr=cpRng(seed),P=[],dx=p1[0]-p0[0],dz=p1[1]-p0[1],L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L,f1=rr()*TAU,f2=rr()*TAU,a1=(rr()-0.5)*2*amp,a2=(rr()-0.5)*amp;
     for(let i=0;i<=n;i++){const t=i/n,e=Math.sin(t*Math.PI),o=e*(a1*Math.sin(t*Math.PI*1.0+f1*0.1)+a2*Math.sin(t*Math.PI*3+f2));P.push([p0[0]+dx*t+nx*o,p0[1]+dz*t+nz*o])}return P};
   for(let g=0;g<4;g++){const a=g*Math.PI/2,ga=[Math.cos(a)*(Hs+1),Math.sin(a)*(Hs+1)],toM=Math.abs(Math.cos(a)-kf[0])<0.1&&Math.abs(Math.sin(a)-kf[1])<0.1,aa=a+(r()-0.5)*0.3,
@@ -43,4 +55,5 @@ function cityPlan(c){{const q=CPLC.get(c);if(q)return q}const r=cpRng('plan'+c.i
   const lvlAt=(x,z,street)=>{if(!T)return 0;if(inK(x,z))return T[0];const p=rhoN(x,z);let k=BND.length;for(let i=0;i<BND.length;i++)if(p<BND[i]){k=i;break}
     if(street){const Rl=Rf(Math.atan2(z,x));for(let i=0;i<BND.length;i++){const d=(p-BND[i])*Rl;if(Math.abs(d)<4){const t=(d+4)/8;return Math.round(T[i]+(T[i+1]-T[i])*t)}}}
     return T[Math.min(k,T.length-1)]};
-  const PLN={Hs,R:Rf,rho,rhoN,V,castle,inK,ST,PR,M,E,N,G,streetAt,lvlAt,BND};CPLC.set(c,PLN);return PLN}
+  const moat=cpRng('moat'+c.id)()<0.6;/* v179: fosa wokół murów w części miast */
+  const PLN={moat,Hs,R:Rf,rho,rhoN,V,castle,inK,ST,PR,M,E,N,G,streetAt,lvlAt,BND};CPLC.set(c,PLN);return PLN}

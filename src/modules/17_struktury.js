@@ -513,7 +513,7 @@ function strFrame(dt){
   for(const e of enemies.values()){const d=EDEF[e.t];if(e.st===2||d.swim&&!player.swim)continue;const big=d.huge||d.giant,rr=big?eSc(e)*0.45:e.hm?0.75+PR:Math.max(0.22,eSc(e)*0.26)+PR,dx=player.p.x-e.p.x,dz=player.p.z-e.p.z,dd=Math.hypot(dx,dz);
     if(dd<rr&&dd>1e-3&&player.p.y<e.p.y+Math.max(1.4,eSc(e)*(big?1.5:1.1))&&player.p.y>e.p.y-1.6){const o=rr-dd,k=big||e.hm||!isAuth()?1:0.5;player.p.x+=dx/dd*o*k;player.p.z+=dz/dd*o*k;if(k<1){const ox=e.p.x-dx/dd*o*0.5,oz=e.p.z-dz/dd*o*0.5,h=colAt(ox,oz,e.p.y);if(h!==null&&Math.abs(h-e.p.y)<1.05){e.p.x=ox;e.p.z=oz}}}}
   for(const s of structs.values()){if(!s||!s.chest)continue;const c=s.chest;
-    if(W.opened[s.id]){c.lid.rotation.x+=(-1.9-c.lid.rotation.x)*Math.min(1,6*dt);if(!chestLeft(s.id))continue}
+    if(W.opened[s.id]){c.lid.rotation.x+=(-1.9-c.lid.rotation.x)*Math.min(1,6*dt);if(chestTaken(s.id))continue}
     if(Math.hypot(c.x-player.p.x,c.z-player.p.z)<2.2&&Math.abs(c.y-player.p.y)<2.5)nearChest=s}
   if(nearChest&&!nearNpc&&!dlg){const pr=$('prompt');pr.hidden=false;pr.innerHTML=guardsAlive(nearChest)?'Skrzynia zamknięta: najpierw pokonaj strażników':(W.opened[nearChest.id]?'<kbd>F</kbd> Przeszukaj skrzynię':'<kbd>F</kbd> Otwórz skrzynię')}
   // pasek bossa
@@ -530,7 +530,7 @@ function openChest(s,remote){
   if(!remote&&guardsAlive(s))return toast('Najpierw pokonaj strażników','#ff8a7a');
   sfx('open');W.opened[s.id]=W.opened[s.id]||Date.now();if(s.type==='wyspy'&&!MNT.plaszczka){MNT.plaszczka=1;LS.set('mounts',MNT);setTimeout(()=>toast('Znaleziono Gwizdek Płaszczki! Klawisz V przywołuje podniebną płaszczkę — latającego wierzchowca.','#8fe8ff'),900)}if(!remote)sendFx({k:'wopen',id:s.id,at:W.opened[s.id],nm:S.name});else toast(remote+' otworzył(a) skrzynię – twój łup:','#ffd34d');const big=s.type==='zamczysko'||s.type==='grota',k=s.type==='kurhan'||big,lv=s.lvl+(k?2:0);
   const n=big?4:k?2:s.type==='ruiny'?1:1+(Math.random()<0.5?1:0);
-  if(remote){INV.gold+=Math.round(lv*rnd(3,6)*(k?3:1));INV.pot+=1;for(let i=0;i<n;i++){const it=genItem(lv,k?20:6);if(INV.bag.length<bagN()){INV.bag.push(it);toast(it.name,RAR[it.rar].c)}}gainXp(30*lv*(k?3:1))}
+  if(remote){chestMarkGot(s.id);INV.gold+=Math.round(lv*rnd(3,6)*(k?3:1));INV.pot+=1;for(let i=0;i<n;i++){const it=genItem(lv,k?20:6);if(INV.bag.length<bagN()){INV.bag.push(it);toast(it.name,RAR[it.rar].c)}}gainXp(30*lv*(k?3:1))}
   else{W.chestLoot=W.chestLoot||{};if(!W.chestLoot[s.id]){const items=[];for(let i=0;i<n;i++)items.push(genItem(lv,k?20:6));W.chestLoot[s.id]={gold:Math.round(lv*rnd(3,6)*(k?3:1)),pot:1,food:Math.random()<0.45?pick(Object.keys(FOODS)):0,items};gainXp(30*lv*(k?3:1))}chestUiOpen(s.id,s.name||'Skrzynia')}
   for(const q of W.quests)if(q.type==='clear'&&q.sid===s.id&&!q.done){q.done=true;q.have=1;qNet({k:'qdone',id:q.id});toast('Zadanie wykonane: '+q.title+' — wróć do: '+q.gname,'#ffd34d')}
   saveInv();saveW();updHud();renderJournalIfOpen();
@@ -539,6 +539,9 @@ function openChest(s,remote){
 
 // ===== okno skrzyni: wybór, co zabrać =====
 let CHEST_ID=null;
+/* v175: skrzynię otwartą przez innego gracza (gdy byłeś daleko) możesz przeszukać i dostać własny łup */
+function chestTaken(id){const c=W.chestLoot&&W.chestLoot[id];return c?!chestLeft(id):false}
+function chestMarkGot(id){W.chestLoot=W.chestLoot||{};if(!W.chestLoot[id])W.chestLoot[id]={gold:0,pot:0,food:0,items:[]}}
 function chestLeft(id){const c=W.chestLoot&&W.chestLoot[id];return !!c&&(c.gold>0||c.pot>0||c.food||c.items.length>0)}
 function chestUiOpen(id,title){CHEST_ID=id;const el=$('chestui');el.hidden=false;el.querySelector('h2').textContent=title;try{document.exitPointerLock()}catch(e){}chestUiRender()}
 function chestUiClose(){CHEST_ID=null;$('chestui').hidden=true;saveW()}

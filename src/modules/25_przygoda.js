@@ -36,11 +36,11 @@ function matTxt(){return `${PRZ.mat.sztaby} sztab, ${PRZ.mat.esencja} esencji`}
 function dlgSalvage(){const opts=[];const bag=INV.bag.map((it,i)=>[it,i]).filter(([it])=>it&&it.slot&&!it.art);
   const cheap=bag.filter(([it])=>it.rar<=1);
   if(cheap.length)opts.push([`🔥 Przetop wszystkie zwykłe i niezwykłe (${cheap.length} szt.)`,()=>{let s=0,e=0;for(const [it] of cheap){const y=SALV(it);s+=y.s;e+=y.e}INV.bag=INV.bag.filter(it=>!(it&&it.slot&&!it.art&&it.rar<=1));PRZ.mat.sztaby+=s;PRZ.mat.esencja+=e;przSave();afterInv();sfx('clang',0.6);toast(`Przetopiono: +${s} sztab${e?', +'+e+' esencji':''}`,'#ffb050');dlgSalvage()}]);
-  for(const [it,i] of bag.slice(0,14)){const y=SALV(it);opts.push([`${it.name} (${RAR[it.rar].n}) → ${y.s} sztab${y.e?' + '+y.e+' esencji':''}`,()=>{const j=INV.bag.indexOf(it);if(j<0)return dlgSalvage();INV.bag.splice(j,1);PRZ.mat.sztaby+=y.s;PRZ.mat.esencja+=y.e;przSave();afterInv();sfx('clang',0.6);dlgSalvage()}])}
+  for(const [it,i] of bag.slice(0,14)){const y=SALV(it);opts.push([`${it.name} (${RAR[it.rar].n}) → ${y.s} sztab${y.e?' + '+y.e+' esencji':''}`,()=>{const j=INV.bag.indexOf(it);if(j<0)return dlgSalvage();INV.bag.splice(j,1);PRZ.mat.sztaby+=y.s;PRZ.mat.esencja+=y.e;przSave();afterInv();sfx('clang',0.6);dlgSalvage()},false,{it,txt:`Da: ${y.s} sztab${y.e?' + '+y.e+' esencji':''}`}])}
   opts.push(['Wróć.',()=>dlgSmith()]);dlgShow(`Przetapiam zbędne łupy z plecaka na sztaby żelaza, a rzadkie przedmioty także na esencję. Masz: ${matTxt()}.`,opts)}
 function upMatCost(up){return{s:(up+1)*3,e:up>=5?up-3:0}}
-function dlgUpMat(){const opts=[];for(const [k] of SLOTS){const it=INV.eq[k];if(!it)continue;const up=it.up||0;if(up>=10){opts.push([`${it.name} +10 — maksymalnie`,()=>{},true]);continue}
-    const c=upMatCost(up);opts.push([`${it.name}${up?' +'+up:''} → +${up+1} — ${c.s} sztab${c.e?' + '+c.e+' esencji':''}`,()=>{if(PRZ.mat.sztaby<c.s||PRZ.mat.esencja<c.e)return toast('Za mało materiałów','#ff8a7a');PRZ.mat.sztaby-=c.s;PRZ.mat.esencja-=c.e;it.up=up+1;przSave();afterInv();sfx('clang');toast(it.name+' +'+it.up,RAR[it.rar].c);dlgUpMat()}])}
+function dlgUpMat(){const opts=[];for(const [k] of SLOTS){const it=INV.eq[k];if(!it)continue;const up=it.up||0;if(up>=10){opts.push([`${it.name} +10 — maksymalnie`,()=>{},true,{it}]);continue}
+    const c=upMatCost(up);opts.push([`${it.name}${up?' +'+up:''} → +${up+1} — ${c.s} sztab${c.e?' + '+c.e+' esencji':''}`,()=>{if(PRZ.mat.sztaby<c.s||PRZ.mat.esencja<c.e)return toast('Za mało materiałów','#ff8a7a');PRZ.mat.sztaby-=c.s;PRZ.mat.esencja-=c.e;it.up=up+1;przSave();afterInv();sfx('clang');toast(it.name+' +'+it.up,RAR[it.rar].c);dlgUpMat()},false,{it,nx:Object.assign({},it,{up:up+1})}])}
   opts.push(['Wróć.',()=>dlgSmith()]);dlgShow(`Ulepszę ekwipunek za materiały zamiast złota. Masz: ${matTxt()}.`,opts)}
 
 // ---------- 4. ZESTAWY PRZEDMIOTÓW (z bossów i elit) ----------

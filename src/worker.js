@@ -30,14 +30,14 @@ function capSet(m,k,v){m.set(k,v);if(m.size>6000)m.delete(m.keys().next().value)
 const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 
 // nietypowe struktury w biomach (indeksy TK 32+)
-const LMB={57:[76,77,34,76],58:[38,78],59:[79,79,29],60:[36,80,80],61:[81,81,75],62:[82,54],63:[83,88],64:[84,59],65:[37,34,85],66:[86,87],67:[88,44],68:[89,90,37],49:[66,66,75],50:[67,67,41],51:[36,44],52:[66,36],53:[70,70,45],54:[71,72,71],55:[73,73,63],56:[45,44,47],39:[53,53,53,36],40:[62,32,45],41:[55,55,55,43],42:[45,44,47,51],43:[61,61,40],44:[63,63,36,37],45:[58,57,40],46:[34,40,41],47:[59,59,46],48:[60,60,41,33],32:[46,43],33:[39,47],34:[44,32],35:[38,33],36:[34,47,36],38:[40,45,47],1:[37],2:[32,36,40,44,45],3:[39,35,44,45],4:[33,34,32],5:[43,46,35],6:[38,43,45],7:[39,44],8:[42,34,35],9:[41,39],10:[39,44,45],11:[44,36],12:[36,45],15:[33,32,34],16:[47,43],18:[38],19:[39],20:[47,34],21:[46],24:[35,39,43],25:[40,36,32],26:[41],27:[39,35],28:[33,34],29:[44,36],30:[37,39],31:[42,35,34]};
-const LMP={57:0.8,58:0.5,59:0.6,60:0.6,61:0.7,62:0.5,63:0.4,64:0.4,65:0.75,66:0.6,67:0.5,68:0.5,49:0.8,50:0.85,53:0.7,54:0.7,55:0.7,56:0.5,39:0.75,41:0.95,47:0.7,48:0.85,43:0.6,45:0.7,44:0.55,1:0.3,2:0.45,4:0.5,15:0.55,20:0.6,28:0.6,18:0.6};
+const LMB={84:[124,125,139,124,139],85:[127,140,126,140],86:[129,131,129,141],87:[132,142,133,135,142],88:[138,143,137,143],77:[111,111,115],78:[113,112],79:[116,114,114],80:[117,117],81:[76,118,112],82:[87,120],83:[122,121],69:[63,92,36],70:[94,109,94,93],71:[97,97,38],72:[54,100],73:[61,101],74:[104,104,58],75:[105,106,105,63],76:[107,107,38],57:[76,77,34,76],58:[38,78],59:[79,79,29],60:[36,80,80],61:[81,81,75],62:[82,54],63:[83,88],64:[84,84],65:[37,34,85],66:[86,87],67:[88,44],68:[89,90,37],49:[66,66,75],50:[67,67,41],51:[36,44],52:[66,36],53:[70,70,45],54:[71,72,71],55:[73,73,63],56:[45,44,47],39:[53,53,53,36],40:[62,32,45],41:[55,55,55,43],42:[45,44,47,51],43:[61,61,40],44:[63,63,36,37],45:[58,57,40],46:[34,40,41],47:[46,46,46],48:[60,60,41,33],32:[46,43],33:[39,47],34:[44,32],35:[38,33],36:[34,47,36],38:[40,45,47],1:[37],2:[32,36,40,44,45],3:[39,35,44,45],4:[33,34,32],5:[43,46,35],6:[38,43,45],7:[39,44],8:[42,34,35],9:[41,39],10:[39,44,45],11:[44,36],12:[36,45],15:[33,32,34],16:[47,43],18:[38],19:[39],20:[47,34],21:[46],24:[35,39,43],25:[40,36,32],26:[41],27:[39,35],28:[33,34],29:[44,36],30:[37,39],31:[42,35,34]};
+const LMP={84:0.6,85:0.6,86:0.75,87:0.75,88:0.7,77:0.6,78:0.5,79:0.85,80:0.7,81:0.75,82:0.6,83:0.7,69:0.45,70:0.8,71:0.7,72:0.4,73:0.35,74:0.6,75:0.8,76:0.7,57:0.8,58:0.5,59:0.6,60:0.6,61:0.7,62:0.5,63:0.4,64:0.4,65:0.75,66:0.6,67:0.5,68:0.5,49:0.8,50:0.85,53:0.7,54:0.7,55:0.7,56:0.5,39:0.75,41:0.95,47:0.7,48:0.85,43:0.6,45:0.7,44:0.55,1:0.3,2:0.45,4:0.5,15:0.55,20:0.6,28:0.6,18:0.6};
 const XTRA={2:[0.05,6,7,10],3:[0.07,13,11,6,7],5:[0.03,6],6:[0.06,6],7:[0.08,31,13],8:[0.04,6,19],9:[0.12,13,24,11],10:[0.06,11,13,6],11:[0.06,7,10],12:[0.04,6,7],24:[0.06,13,11,6],25:[0.03,6,7],27:[0.08,13,11],29:[0.04,7,10],31:[0.03,6]};
 // promień dużych dekoracji-punktów orientacyjnych (w blokach) — do odsuwania od wiosek, miast i struktur
-const BIGR={76:20,77:10,89:13,34:9,37:11,81:8,79:6,38:7,75:7,36:5,59:5,85:4,88:3,90:5,44:6,82:4,83:6,84:5,86:6,87:3,78:6,80:4};
-const TREES=new Set([0,1,2,3,4,8,14,15,16,17,26,27,30,48,54,68,69,78,83,84,86]);
-const TP={57:0.01,58:0.4,59:0,60:0.04,61:0.02,62:0.2,63:0.5,64:0.45,65:0,66:0.5,67:0.08,68:0,49:0.01,51:0.45,52:0.35,53:0.1,54:0.05,55:0.04,56:0.45,39:0.12,42:0.5,43:0.22,44:0.45,45:0.02,46:0.06,32:0.025,33:0.12,34:0.55,35:0.004,36:0.3,38:0.02,15:0.04,1:0.15,2:0.09,3:0.85,4:0.1,5:0.3,6:0.3,7:0.4,8:0.14,9:0.95,10:0.8,11:0.5,12:0.05,24:0.8,25:0.025,26:0.95,27:0.6,28:0.01,29:0.04,30:0.55,31:0.05};
-function treeFor(b,h,r2){switch(b){case 57:return 54;case 58:return r2<0.8?78:48;case 60:return 1;case 61:return 1;case 62:return 54;case 63:return r2<0.65?83:0;case 64:return r2<0.75?84:8;case 66:return r2<0.75?86:54;case 67:return 17;case 49:return 4;case 51:return r2<0.8?68:2;case 52:return r2<0.6?1:26;case 53:return 27;case 54:return 0;case 55:return 1;case 56:return r2<0.85?69:54;case 39:return r2<0.6?0:2;case 42:return 54;case 43:return r2<0.6?27:2;case 44:return r2<0.7?1:8;case 45:return 0;case 46:return 3;case 32:return 8;case 33:return r2<0.55?2:0;case 34:return r2<0.85?17:2;case 35:return 4;case 36:return 48;case 38:return 0;case 15:return r2<0.6?4:14;case 3:return r2<0.62?0:r2<0.84?2:1;case 2:return r2<0.8?0:2;case 4:return 4;case 5:return 8;case 6:return h>WATER+40?8:1;case 1:return 3;case 7:return 0;case 8:return 14;case 9:return r2<0.8?15:0;case 10:return r2<0.7?16:r2<0.85?2:0;case 11:return r2<0.85?17:2;case 12:return 2;case 24:return r2<0.55?1:r2<0.8?8:2;case 25:return r2<0.6?0:2;case 26:return r2<0.85?25:15;case 27:return r2<0.75?26:1;case 28:return 4;case 29:return r2<0.6?0:2;case 30:return 27;case 31:return r2<0.7?30:14}return -1}
+const BIGR={139:6,140:12,141:4,142:14,143:5,124:6,125:5,126:4,127:12,129:6,131:6,132:14,133:4,134:4,135:8,136:3,137:3,138:10,116:8,117:6,122:6,114:5,94:12,97:6,104:6,105:8,106:8,107:5,109:16,76:20,77:10,89:13,34:9,37:11,81:8,79:6,38:7,75:7,36:5,59:5,85:4,88:3,90:5,44:6,82:4,83:6,84:5,86:6,87:3,78:6,80:4};
+const TREES=new Set([123,110,119,121,0,1,2,3,4,8,14,15,16,17,26,27,30,48,54,68,69,78,83,84,86,91,99,101]);
+const TP={84:0.35,85:0,86:0.3,87:0.02,88:0,77:0.35,78:0.05,79:0.08,80:0.02,81:0,82:0.04,83:0.4,69:0.55,70:0.05,71:0,72:0.42,73:0.24,74:0.04,75:0.03,76:0,57:0.01,58:0.4,59:0,60:0.04,61:0.02,62:0.2,63:0.5,64:0.45,65:0,66:0.5,67:0.08,68:0,49:0.01,51:0.45,52:0.35,53:0.1,54:0.05,55:0.04,56:0.45,39:0.12,42:0.5,43:0.22,44:0.45,45:0.02,46:0.06,32:0.025,33:0.12,34:0.55,35:0.004,36:0.3,38:0.02,15:0.04,1:0.15,2:0.09,3:0.85,4:0.1,5:0.3,6:0.3,7:0.4,8:0.14,9:0.95,10:0.8,11:0.5,12:0.05,24:0.8,25:0.025,26:0.95,27:0.6,28:0.01,29:0.04,30:0.55,31:0.05};
+function treeFor(b,h,r2){switch(b){case 84:return r2<0.85?123:119;case 85:return -1;case 86:return r2<0.5?17:1;case 87:return 3;case 88:return -1;case 77:return 110;case 78:return r2<0.6?119:-1;case 79:return r2<0.5?119:1;case 80:return 119;case 81:return -1;case 82:return 119;case 83:return r2<0.85?121:110;case 69:return r2<0.8?91:1;case 70:return r2<0.6?1:0;case 72:return r2<0.85?99:54;case 73:return r2<0.75?101:2;case 74:return r2<0.7?1:0;case 75:return 2;case 57:return 54;case 58:return r2<0.8?78:48;case 60:return 1;case 61:return 1;case 62:return 54;case 63:return r2<0.65?83:0;case 64:return r2<0.75?84:8;case 66:return r2<0.75?86:54;case 67:return 17;case 49:return 4;case 51:return r2<0.8?68:2;case 52:return r2<0.6?1:26;case 53:return 27;case 54:return 0;case 55:return 1;case 56:return r2<0.85?69:54;case 39:return r2<0.6?0:2;case 42:return 54;case 43:return r2<0.6?27:2;case 44:return r2<0.7?1:8;case 45:return 0;case 46:return 3;case 32:return 8;case 33:return r2<0.55?2:0;case 34:return r2<0.85?17:2;case 35:return 4;case 36:return 48;case 38:return 0;case 15:return r2<0.6?4:14;case 3:return r2<0.62?0:r2<0.84?2:1;case 2:return r2<0.8?0:2;case 4:return 4;case 5:return 8;case 6:return h>WATER+40?8:1;case 1:return 3;case 7:return 0;case 8:return 14;case 9:return r2<0.8?15:0;case 10:return r2<0.7?16:r2<0.85?2:0;case 11:return r2<0.85?17:2;case 12:return 2;case 24:return r2<0.55?1:r2<0.8?8:2;case 25:return r2<0.6?0:2;case 26:return r2<0.85?25:15;case 27:return r2<0.75?26:1;case 28:return 4;case 29:return r2<0.6?0:2;case 30:return 27;case 31:return r2<0.7?30:14}return -1}
 // Biomy: 0 ocean, 1 plaża, 2 równiny, 3 las, 4 pustynia, 5 tundra, 6 góry, 7 bagna
 function base1(x,z,low){
   const cont=fbm(x/1100+11.3,z/1100-7.1,5)*1.35+0.12;
@@ -146,10 +146,10 @@ function sample2(x,z){
     if(fan===20)h-=sstep(0.3,0.5,mg)*2}
   // ===== v103: nowe biomy (regiony wg szumu rn + klimat), z własną rzeźbą terenu =====
   let nb=0;{const rn=fbm(x/900+1777,z/900-2333,2),rn2=fbm(x/2400+33,z/2400-71,2),dry=!wet&&!wl&&!lava&&volc<0.25&&!fan&&bad<0.3;
-    if(dry&&h>=WATER){
+    if(dry&&h>=WATER){const h0p=h,wl0p=wl;
       if(rn2>0.58&&land>0.8&&mm<0.4){nb=48;const sp=hash(Math.floor(x/5),Math.floor(z/5),977);if(sp<0.06)h+=6+sp*120;h-=sstep(0.58,0.7,rn2)*3}            // otchłań
       else if(temp<-0.24&&rn>0.18){nb=47;const cr=Math.abs(fbm(x/70+13,z/70-29,2));if(cr<0.035&&h>WATER+3)h-=7*(1-cr/0.035);h+=sstep(0.18,0.4,rn)*4}   // lodowiec ze szczelinami
-      else if(temp<-0.06&&cont>0.02&&cont<0.3&&rn<-0.15){nb=44;h+=sstep(0.02,0.1,cont)*sstep(-0.15,-0.3,rn)*20;const fj=Math.abs(fbm(x/230+71,z/230+19,2));if(fj<0.05&&cont<0.24)h=Math.min(h,WATER-3-Math.round((1-fj/0.05)*4))}   // fiordy: klify i wąskie zatoki
+      else if(temp<-0.06&&cont>0.02&&cont<0.3&&rn<-0.15){nb=44;h+=sstep(0.02,0.1,cont)*sstep(-0.15,-0.3,rn)*20;const fj=Math.abs(fbm(x/230+71,z/230+19,2));if(fj<0.075&&cont<0.24){const bed=WATER-3-Math.round(Math.max(0,1-fj/0.05)*4),kk=fj<0.05?1:1-sstep(0.05,0.075,fj);if(bed<h)h=h+(bed-h)*kk*sstep(0.24,0.2,cont)}}/* v176: brzegi zatok jako strome zbocza, nie pionowe ucięcie */   // fiordy: klify i wąskie zatoki
       else if(temp>-0.05&&hum>0.06&&cont>0.0&&cont<0.2&&rn>0.25&&h<WATER+7){nb=43;const ch=Math.abs(fbm(x/75+301,z/75-97,2));h=ch<0.07?WATER-1-Math.round((1-ch/0.07)*2):WATER+1}   // delta rzeki: kanały i wysepki
       else if(temp>0.22&&hum<0.02&&rn<-0.22){nb=46;const o=fbm(x/110+5,z/110-7,2);if(o>0.4){const lvl=Math.floor(h)-1;if(o>0.47){wl=lvl;h=lvl-1-Math.round(sstep(0.47,0.6,o)*2)}else h=lvl+1}}   // oazy na pustyni
       else if(temp>-0.1&&temp<0.22&&hum<0.12&&rn>0.38&&mm<0.45){nb=40;const g=Math.abs(fbm(x/380+911+fbm(x/120,z/120,1)*0.4,z/380-61,2));if(g<0.055){const k=1-g/0.055;h=h-(h-(WATER+1))*Math.min(1,k*2.6)}else if(g<0.085)h+=2}   // wielki wąwóz
@@ -157,6 +157,18 @@ function sample2(x,z){
       else if(temp>-0.18&&temp<0.12&&hum>0.0&&hum<0.24&&rn<-0.28)nb=42;   // martwy las
       else if(temp>-0.08&&temp<0.22&&hum>-0.15&&hum<0.1&&rn>0.2&&mm<0.35)nb=45;   // żniwne pola
       else if(hum>-0.06&&hum<0.26&&temp>-0.12&&temp<0.2&&rn<-0.12)nb=39;   // podniebne łąki (pływające wyspy)
+      /* v176: łagodne przejście na granicach tych biomów (fiordy, wąwóz, lodowiec, otchłań…) — wcześniej ich rzeźba ucinała góry pionową ścianą */
+      if(nb&&h!==h0p){const A=Math.abs;let mR=1,mC=1;
+        if(nb===48){mR=rn2-0.58;mC=Math.min((land-0.8)*0.5,0.4-mm)}
+        else if(nb===47){mR=rn-0.18;mC=-0.24-temp}
+        else if(nb===44){mR=1;mC=Math.min(-0.06-temp,(cont-0.02)*0.5,(0.3-cont)*0.5)}
+        else if(nb===43){mR=rn-0.25;mC=Math.min(temp+0.05,hum-0.06,cont*0.5,(0.2-cont)*0.5,(WATER+7-h0p)*0.01)}
+        else if(nb===46){mR=-0.22-rn;mC=Math.min(temp-0.22,0.02-hum)}
+        else if(nb===40){mR=rn-0.38;mC=Math.min(temp+0.1,0.22-temp,0.12-hum,0.45-mm)}
+        else if(nb===41){mR=-0.38-rn;mC=Math.min(temp+0.05,0.1-hum)}
+        const pv=[rn2>0.58?0:A(rn2-0.58),rn>0.18?0:A(rn-0.18)];/* granica z wcześniejszym biomem łańcucha */
+        let m0=1;if(nb!==48)m0=Math.min(m0,pv[0]*0.6+(land>0.8&&mm<0.4?0:1));if(nb!==48&&nb!==47&&temp<-0.24)m0=Math.min(m0,pv[1]);
+        const w=sstep(0,0.05,mR)*sstep(0,0.03,mC)*sstep(0,0.03,m0)*(h>h0p?sstep(0,8,h0p-WATER):1);if(w<1){h=h0p+(h-h0p)*w;if(w<0.85)wl=wl0p}}
     }
     // ===== v105: kolejne biomy (osobny szum regionów rn3) =====
     if(!nb&&dry&&h>=WATER){const rn3=fbm(x/1000-555,z/1000+888,2),h0q=h,wl0q=wl;
@@ -196,7 +208,36 @@ function sample2(x,z){
         else if(rn4<-0.48){mR=-0.48-rn4;mC=A(temp-0.12)}
         else{mR=Math.min(-0.38-rn4,rn4+0.48);mC=Math.min(A(hum-0.18),A(hum-0.05),A(temp+0.1))}
         const r3=fbm(x/1000-555,z/1000+888,2),m3=Math.min(A(r3-0.42),A(r3-0.3),A(r3+0.25),A(r3+0.4));const w=sstep(0,0.06,mR)*sstep(0,0.035,mC)*sstep(0,0.04,m3)*(h>h0r?sstep(0,8,h0r-WATER):1);if(w<1){h=h0r+(h-h0r)*w;if(w<0.85)wl=wl0r}}
-    }}
+    }
+    // ===== v201: 8 kolejnych biomów (szum regionów rn5): las mgieł, ruiny imperium, burzowy płaskowyż, popielny las, wierzbowe stawy, winnice, kurhany, geody =====
+    if(!nb&&dry&&h>=WATER){const rn5=fbm(x/1050+3131,z/1050-6262,2),h0s=h,wl0s=wl,A=Math.abs;let mR=0,mC=1;
+      if(rn5>0.45){mR=rn5-0.45;if(temp<0.05&&hum>0.08){nb=69;mC=Math.min(A(temp-0.05),A(hum-0.08));h+=fbm(x/60+7,z/60-3,2)*3}   // las mgieł
+        else if(hum<0.02&&temp>-0.15){nb=71;mC=Math.min(A(hum-0.02),A(temp+0.15));const base=WATER+16;h=Math.max(h,base)+Math.max(0,fbm(x/90+33,z/90-21,2))*10;h=base+Math.floor((h-base)/3)*3}   // burzowy płaskowyż: tarasy
+        else{nb=70;mC=0.1;h=WATER+2+Math.max(0,(h-WATER-2)*0.55)}}   // ruiny imperium: łagodniejszy teren
+      else if(rn5>0.35){mR=Math.min(rn5-0.35,0.45-rn5);if(hum>0.12){nb=73;mC=A(hum-0.12);h=WATER+1+Math.max(0,(h-WATER-1)*0.15);const pu=fbm(x/26+71,z/26-37,2);if(pu>0.16&&h<WATER+3){wl=Math.floor(h)+1;h=Math.floor(h)-1}}   // wierzbowe stawy
+        else if(temp>0.05){nb=74;mC=Math.min(A(temp-0.05),A(hum-0.12));h+=A(fbm(x/140+5,z/140+9,2))*16;h=WATER+1+Math.floor((h-WATER-1)/2)*2}   // winnice na tarasach
+        else{nb=75;mC=Math.min(A(temp-0.05),A(hum-0.12));const gx=Math.floor(x/60),gz=Math.floor(z/60),hh=hash(gx,gz,1771);if(hh<0.4){const px=(gx+0.3+hash(gx,gz,1772)*0.4)*60,pz=(gz+0.3+hash(gx,gz,1773)*0.4)*60,R=6+hh*12,d=Math.hypot(x-px,z-pz);if(d<R)h+=(1-(d/R)*(d/R))*4.5}}}   // kurhany
+      else if(rn5<-0.45){mR=-0.45-rn5;if(temp>0.0){nb=72;mC=A(temp)}   // popielny las
+        else{nb=76;mC=A(temp);h+=A(fbm(x/40+1,z/40+5,2))*7}}   // kryształowe geody
+      else if(rn5<-0.35){mR=Math.min(-0.35-rn5,rn5+0.45);if(temp>0.1){nb=74;mC=A(temp-0.1);h+=A(fbm(x/140+5,z/140+9,2))*16;h=WATER+1+Math.floor((h-WATER-1)/2)*2}else{nb=75;mC=A(temp-0.1)}}
+      if(nb&&h!==h0s){const w=sstep(0,0.05,mR)*sstep(0,0.03,mC)*(h>h0s?sstep(0,8,h0s-WATER):1);if(w<1){h=h0s+(h-h0s)*w;if(w<0.85)wl=wl0s}}}
+    // ===== v209: 7 mrocznych biomów (szum regionów rn6): wisielczy las, mięsne bagno, przeklęta wieś, Pustka, pole kości, głębokie jamy, krwawy gaj =====
+    if(!nb&&dry&&h>=WATER){const rn6=fbm(x/1100-4747,z/1100+5858,2),h0d=h,wl0d=wl,A=Math.abs;let mR=0,mC=1;
+      if(rn6>0.45){mR=rn6-0.45;if(temp<0.08){nb=77;mC=A(temp-0.08);h+=fbm(x/50+3,z/50-8,2)*2.5}   // wisielczy las
+        else{nb=78;mC=A(temp-0.08);h=WATER+1+Math.max(0,(h-WATER-1)*0.12);const pu=fbm(x/22-41,z/22+17,2);if(pu>0.12&&h<WATER+3){wl=Math.floor(h)+1;h=Math.floor(h)-1}}}   // mięsne bagno
+      else if(rn6>0.35){mR=Math.min(rn6-0.35,0.45-rn6);if(hum>0.04){nb=79;mC=A(hum-0.04);h=WATER+2+Math.max(0,(h-WATER-2)*0.3)}   // przeklęta wieś
+        else{nb=80;mC=A(hum-0.04);h=WATER+3+Math.max(0,(h-WATER-3)*0.18)}}   // Pustka
+      else if(rn6<-0.45){mR=-0.45-rn6;if(temp>0.0){nb=81;mC=A(temp);h=WATER+2+Math.max(0,(h-WATER-2)*0.45)}   // pole kości
+        else{nb=82;mC=A(temp);const base=WATER+14;h=Math.max(h,base);const gx=Math.floor(x/48),gz=Math.floor(z/48),hh=hash(gx,gz,2771);if(hh<0.55){const px=(gx+0.25+hash(gx,gz,2772)*0.5)*48,pz=(gz+0.25+hash(gx,gz,2773)*0.5)*48,R=5+hh*12,d=Math.hypot(x-px,z-pz);if(d<R)h=Math.max(WATER+1,h-(1-(d/R)**2)*13)}}}   // głębokie jamy
+      else if(rn6<-0.35){mR=Math.min(-0.35-rn6,rn6+0.45);nb=83;mC=0.1;h+=fbm(x/70+9,z/70-2,2)*3}   // krwawy gaj
+      if(!nb){const rn7=fbm(x/1200+6161,z/1200-7272,2),rn8=fbm(x/1300-8383,z/1300+9191,2);
+        if(rn7>0.3){mR=rn7-0.3;if(temp<0.02){nb=84;mC=A(temp-0.02);h=WATER+2+Math.max(0,(h-WATER-2)*0.4)+fbm(x/60+5,z/60-3,2)*2}   // Nawia
+          else{nb=85;mC=A(temp-0.02);h+=Math.abs(fbm(x/44+11,z/44-7,2))*3.5;const lp=fbm(x/24-61,z/24+29,2);if(lp>0.32){lava=1;h=Math.max(Math.floor(h)-1,WATER+3)}}}   // Muspelheim
+        else if(rn8>0.3){mR=rn8-0.3;if(hum>0.0){nb=86;mC=A(hum);h+=fbm(x/45+2,z/45-9,2)*4}   // Las Tysiąca Bram
+          else{nb=87;mC=A(hum);h=WATER+3+Math.max(0,(h-WATER-3)*0.22)+Math.abs(simplex(x/38,z/52))*2.5}}   // Dolina Królów
+        else if(rn7<-0.34){mR=-0.34-rn7;mC=0.1;nb=88;const gx=Math.floor(x/64),gz=Math.floor(z/64),hh=hash(gx,gz,2881);if(hh<0.6){const px=(gx+0.3+hash(gx,gz,2882)*0.4)*64,pz=(gz+0.3+hash(gx,gz,2883)*0.4)*64,Rr=10+hh*16,d=Math.hypot(x-px,z-pz);if(d<Rr)h=Math.max(WATER+1,h-(1-(d/Rr)**2)*9);else if(d<Rr+5)h+=(1-(d-Rr)/5)*3}}}   // Martwa Gwiazda
+      if(nb&&h!==h0d){const w=sstep(0,0.05,mR)*sstep(0,0.03,mC)*(h>h0d?sstep(0,8,h0d-WATER):1);if(w<1){h=h0d+(h-h0d)*w;if(w<0.85)wl=wl0d}}}
+    }
   h=Math.max(1,Math.min(MAXH-1,Math.floor(h)));
   let b;const sub=fbm(x/640+211,z/640-97,2),sub2=fbm(x/700-55,z/700+131,2);
   if(wl&&h>=wl)wl=0;
@@ -241,8 +282,9 @@ function kingdomCell(gx,gz){const key=SEED+':'+gx+','+gz;if(kcache.has(key))retu
   const r={id:'K'+gx+'_'+gz,gx,gz,x,z,race,name:nm};capSet(kcache,key,r);return r}
 function kingdomAt(x,z){const [wx,wz]=kwarp(x,z),gx=Math.floor(wx/KR),gz=Math.floor(wz/KR);let best=null,bd=1e18;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const k=kingdomCell(gx+dx,gz+dz),dd=(k.x-wx)**2+(k.z-wz)**2;if(dd<bd){bd=dd;best=k}}return best}
 // paleta Pintara: trawa #54843a, ziemia #806844, piasek [216,198,142], kamień #8e8994, ściany klifów brąz [.42,.29,.18]
-const TOP=[[0.74,0.64,0.40],[0.92,0.80,0.50],[0.27,0.60,0.14],[0.20,0.50,0.10],[0.92,0.76,0.42],[0.92,0.95,0.98],[0.56,0.53,0.6],[0.30,0.45,0.13],[0.70,0.64,0.30],[0.12,0.46,0.12],[0.50,0.48,0.18],[0.36,0.62,0.24],[0.46,0.38,0.40],[0.58,0.52,0.36],[0.50,0.46,0.32],[0.80,0.48,0.27],[0.20,0.18,0.19],[1.0,0.45,0.08],[0.74,0.70,0.88],[0.30,0.52,0.50],[0.27,0.25,0.27],[0.82,0.92,0.98],[0.55,0.95,1.0],[0.9,0.97,1.0],[0.20,0.38,0.22],[0.70,0.64,0.32],[0.42,0.62,0.18],[0.18,0.34,0.14],[0.95,0.95,0.92],[0.38,0.56,0.22],[0.30,0.40,0.20],[0.78,0.66,0.38],[0.86,0.92,0.96],[0.30,0.33,0.17],[0.46,0.68,0.32],[0.62,0.80,0.78],[0.60,0.56,0.50],[0.84,0.76,0.52],[0.44,0.42,0.27],[0.40,0.70,0.26],[0.62,0.50,0.30],[0.82,0.74,0.56],[0.36,0.34,0.30],[0.34,0.56,0.20],[0.30,0.42,0.24],[0.80,0.66,0.30],[0.94,0.80,0.52],[0.72,0.87,0.96],[0.20,0.11,0.26],[0.78,0.36,0.22],[0.42,0.40,0.38],[0.62,0.52,0.24],[0.36,0.56,0.30],[0.16,0.26,0.24],[0.46,0.72,0.34],[0.22,0.22,0.24],[0.42,0.20,0.18],[0.52,0.50,0.42],[0.58,0.58,0.60],[0.96,0.96,0.94],[0.95,0.96,0.98],[0.86,0.52,0.34],[0.16,0.15,0.14],[0.26,0.42,0.22],[0.82,0.90,0.96],[0.80,0.74,0.60],[0.30,0.32,0.26],[0.44,0.66,0.26],[0.52,0.32,0.20]];
-const TOPSIDE=[[0.62,0.52,0.32],[0.72,0.58,0.32],[0.48,0.30,0.15],[0.46,0.29,0.14],[0.72,0.56,0.30],[0.46,0.30,0.16],[0.435,0.416,0.451],[0.40,0.28,0.15],[0.62,0.46,0.26],[0.40,0.27,0.14],[0.46,0.30,0.15],[0.46,0.30,0.15],[0.40,0.30,0.22],[0.50,0.42,0.28],[0.44,0.38,0.26],[0.72,0.38,0.22],[0.15,0.13,0.14],[0.9,0.3,0.05],[0.58,0.52,0.72],[0.30,0.24,0.28],[0.2,0.17,0.19],[0.62,0.78,0.9],[0.75,0.55,1.0],[0.7,0.88,1.0],[0.36,0.27,0.16],[0.58,0.44,0.26],[0.46,0.34,0.18],[0.40,0.24,0.14],[0.84,0.82,0.78],[0.46,0.32,0.18],[0.30,0.24,0.16],[0.70,0.48,0.28],[0.46,0.30,0.16],[0.30,0.22,0.14],[0.48,0.30,0.15],[0.70,0.62,0.48],[0.50,0.46,0.42],[0.72,0.58,0.32],[0.40,0.32,0.20],[0.46,0.30,0.15],[0.58,0.34,0.20],[0.70,0.55,0.38],[0.28,0.24,0.20],[0.40,0.30,0.18],[0.42,0.40,0.44],[0.50,0.36,0.20],[0.76,0.60,0.36],[0.52,0.72,0.90],[0.11,0.05,0.15],[0.66,0.30,0.18],[0.32,0.30,0.30],[0.42,0.30,0.16],[0.56,0.56,0.52],[0.14,0.18,0.16],[0.42,0.30,0.18],[0.18,0.18,0.20],[0.30,0.16,0.14],[0.42,0.38,0.32],[0.46,0.45,0.47],[0.86,0.86,0.84],[0.80,0.82,0.86],[0.70,0.40,0.28],[0.12,0.11,0.10],[0.36,0.26,0.16],[0.60,0.66,0.72],[0.66,0.60,0.48],[0.28,0.24,0.20],[0.46,0.34,0.20],[0.40,0.26,0.18]];
+const TOP=[[0.74,0.64,0.40],[0.92,0.80,0.50],[0.27,0.60,0.14],[0.20,0.50,0.10],[0.92,0.76,0.42],[0.92,0.95,0.98],[0.56,0.53,0.6],[0.30,0.45,0.13],[0.70,0.64,0.30],[0.12,0.46,0.12],[0.50,0.48,0.18],[0.36,0.62,0.24],[0.46,0.38,0.40],[0.58,0.52,0.36],[0.50,0.46,0.32],[0.80,0.48,0.27],[0.20,0.18,0.19],[1.0,0.45,0.08],[0.74,0.70,0.88],[0.30,0.52,0.50],[0.27,0.25,0.27],[0.82,0.92,0.98],[0.55,0.95,1.0],[0.9,0.97,1.0],[0.20,0.38,0.22],[0.70,0.64,0.32],[0.42,0.62,0.18],[0.18,0.34,0.14],[0.95,0.95,0.92],[0.38,0.56,0.22],[0.30,0.40,0.20],[0.78,0.66,0.38],[0.86,0.92,0.96],[0.30,0.33,0.17],[0.46,0.68,0.32],[0.62,0.80,0.78],[0.60,0.56,0.50],[0.84,0.76,0.52],[0.44,0.42,0.27],[0.40,0.70,0.26],[0.62,0.50,0.30],[0.82,0.74,0.56],[0.36,0.34,0.30],[0.34,0.56,0.20],[0.30,0.42,0.24],[0.80,0.66,0.30],[0.94,0.80,0.52],[0.72,0.87,0.96],[0.20,0.11,0.26],[0.78,0.36,0.22],[0.42,0.40,0.38],[0.62,0.52,0.24],[0.36,0.56,0.30],[0.16,0.26,0.24],[0.46,0.72,0.34],[0.22,0.22,0.24],[0.42,0.20,0.18],[0.52,0.50,0.42],[0.58,0.58,0.60],[0.96,0.96,0.94],[0.95,0.96,0.98],[0.86,0.52,0.34],[0.16,0.15,0.14],[0.26,0.42,0.22],[0.82,0.90,0.96],[0.80,0.74,0.60],[0.30,0.32,0.26],[0.44,0.66,0.26],[0.52,0.32,0.20],[0.22,0.36,0.20],[0.52,0.56,0.30],[0.40,0.40,0.46],[0.22,0.21,0.20],[0.30,0.56,0.24],[0.48,0.58,0.24],[0.40,0.44,0.28],[0.62,0.58,0.66]];
+const TOPSIDE=[[0.62,0.52,0.32],[0.72,0.58,0.32],[0.48,0.30,0.15],[0.46,0.29,0.14],[0.72,0.56,0.30],[0.46,0.30,0.16],[0.435,0.416,0.451],[0.40,0.28,0.15],[0.62,0.46,0.26],[0.40,0.27,0.14],[0.46,0.30,0.15],[0.46,0.30,0.15],[0.40,0.30,0.22],[0.50,0.42,0.28],[0.44,0.38,0.26],[0.72,0.38,0.22],[0.15,0.13,0.14],[0.9,0.3,0.05],[0.58,0.52,0.72],[0.30,0.24,0.28],[0.2,0.17,0.19],[0.62,0.78,0.9],[0.75,0.55,1.0],[0.7,0.88,1.0],[0.36,0.27,0.16],[0.58,0.44,0.26],[0.46,0.34,0.18],[0.40,0.24,0.14],[0.84,0.82,0.78],[0.46,0.32,0.18],[0.30,0.24,0.16],[0.70,0.48,0.28],[0.46,0.30,0.16],[0.30,0.22,0.14],[0.48,0.30,0.15],[0.70,0.62,0.48],[0.50,0.46,0.42],[0.72,0.58,0.32],[0.40,0.32,0.20],[0.46,0.30,0.15],[0.58,0.34,0.20],[0.70,0.55,0.38],[0.28,0.24,0.20],[0.40,0.30,0.18],[0.42,0.40,0.44],[0.50,0.36,0.20],[0.76,0.60,0.36],[0.52,0.72,0.90],[0.11,0.05,0.15],[0.66,0.30,0.18],[0.32,0.30,0.30],[0.42,0.30,0.16],[0.56,0.56,0.52],[0.14,0.18,0.16],[0.42,0.30,0.18],[0.18,0.18,0.20],[0.30,0.16,0.14],[0.42,0.38,0.32],[0.46,0.45,0.47],[0.86,0.86,0.84],[0.80,0.82,0.86],[0.70,0.40,0.28],[0.12,0.11,0.10],[0.36,0.26,0.16],[0.60,0.66,0.72],[0.66,0.60,0.48],[0.28,0.24,0.20],[0.46,0.34,0.20],[0.40,0.26,0.18],[0.34,0.27,0.17],[0.55,0.47,0.33],[0.32,0.31,0.36],[0.18,0.16,0.15],[0.40,0.30,0.18],[0.56,0.40,0.24],[0.38,0.30,0.20],[0.48,0.44,0.52]];
+TOP.push([0.16,0.17,0.13],[0.42,0.16,0.14],[0.30,0.30,0.22],[0.40,0.40,0.42],[0.46,0.40,0.32],[0.24,0.22,0.24],[0.36,0.12,0.10]);TOPSIDE.push([0.22,0.18,0.14],[0.32,0.12,0.10],[0.30,0.24,0.18],[0.30,0.30,0.32],[0.36,0.30,0.24],[0.20,0.18,0.20],[0.28,0.14,0.10]);/* v209 */TOP.push([0.46,0.50,0.52],[0.14,0.12,0.12],[0.30,0.52,0.24],[0.86,0.74,0.48],[0.16,0.12,0.22]);TOPSIDE.push([0.36,0.38,0.40],[0.18,0.14,0.12],[0.40,0.30,0.18],[0.72,0.58,0.36],[0.20,0.16,0.26]);/* v214 */
 const DIRT=TOPSIDE;
 const STONE=[0.435,0.416,0.451];
 const DIRTTOP=[0.502,0.408,0.267],ROADC=[0.6,0.47,0.3],ROADC2=[0.54,0.42,0.27],COBC=[0.56,0.54,0.52],COBC2=[0.47,0.45,0.44];
@@ -259,6 +301,7 @@ function build(cx,cz,lod,sx,sz,dig){
       /* wnętrze murów: tarasy + ulice z planu; tuż za murem płasko, dalej łagodne przejście w naturalny teren */
       if(p<1.06){WLm[z*W+x]=0;const sk=p<0.99?pl.streetAt(dx,dz):0;if(sk)RD[z*W+x]=2;H[z*W+x]=cty.h+(p<0.99?pl.lvlAt(dx,dz,sk>0):TL)}
       else if(p<1.17){const t=(p-1.06)/0.11,sm=t*t*(3-2*t);H[z*W+x]=Math.round((cty.h+TL)*(1-sm)+H[z*W+x]*sm)}
+      if(pl.moat&&p>=1.035&&p<1.1&&Math.abs(dx)>4.2&&Math.abs(dz)>4.2){const e=Math.min(p-1.035,1.1-p)*Hsf(cty);H[z*W+x]=cty.h+TL-(e<0.8?2:3);WLm[z*W+x]=cty.h+TL-1;RD[z*W+x]=0}
       if(p>=0.97&&((Math.abs(dx)<3.2&&Math.abs(dz)<BB+8)||(Math.abs(dz)<3.2&&Math.abs(dx)<BB+8)))RD[z*W+x]=2}}
     const rs=roadsNear(mx,mz,40,sx,sz);
     for(const r of rs)for(let i=0;i<r.pts.length-1;i++){const a=r.pts[i],b=r.pts[i+1];
@@ -281,7 +324,7 @@ function build(cx,cz,lod,sx,sz,dig){
   const FD=new Uint8Array(W*W),FR=new Uint8Array(W*W);const plotsHere=[];
   if(sx!=null){const mx=cx*C+16,mz=cz*C+16,rx=Math.floor(mx/VR),rz=Math.floor(mz/VR),SL=[];
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const v=villageAt(rx+dx,rz+dz,sx,sz);if(v&&Math.abs(v.x-mx)<90&&Math.abs(v.z-mz)<90)SL.push(v)}
-    {const c=cityNear(mx,mz,sx,sz,80);if(c)SL.push(c)}
+    {const c=cityNear(mx,mz,sx,sz,140);if(c)SL.push(c)}
     for(const s of SL){const F=farmsOf(s);
       if(!s.city)for(const h of s.houses){const fx=h.x+Math.sin(h.rot)*5.6,fz=h.z+Math.cos(h.rot)*5.6,a=[s.x+(fx-s.x)*0.18,s.z+(fz-s.z)*0.18],b=[fx,fz];
         for(let z=0;z<W;z++)for(let x=0;x<W;x++){if(RD[z*W+x])continue;const px=ox+x+0.5,pz=oz+z+0.5;if(px<Math.min(a[0],b[0])-2||px>Math.max(a[0],b[0])+2||pz<Math.min(a[1],b[1])-2||pz>Math.max(a[1],b[1])+2)continue;if(segDist(px,pz,a,b)<0.95)RD[z*W+x]=1}}
@@ -290,7 +333,8 @@ function build(cx,cz,lod,sx,sz,dig){
       for(const p of F.plots){if(Math.abs(p.x-mx)>60||Math.abs(p.z-mz)>60)continue;plotsHere.push(p);
         rect(p.x,p.z,p.hw+1,p.hd+1,(i)=>{if(!RD[i])H[i]=p.h});
         rect(p.x,p.z,p.hw,p.hd,(i,px,pz)=>{if(RD[i])return;const along=p.ax?px-p.x+p.hw:pz-p.z+p.hd;FD[i]=1;FR[i]=(Math.floor(along)%2===0)?p.crop:0})}
-      for(const h of F.huts)rect(h.x,h.z,5.4,5.4,(i)=>{H[i]=h.h});
+      for(const r of (F.sroads||[]))rect(r[0],r[1],r[2],r[3],(i)=>{if(!RD[i])RD[i]=2});
+      for(const h of F.huts)rect(h.x,h.z,5.4,5.4,(i)=>{H[i]=h.h;if(h.sub)RD[i]=0});
       for(const m of F.mills)rect(m.x,m.z,3.6,3.6,(i)=>{H[i]=m.h;FD[i]=2})}}
   if(sx!=null){const mx=cx*C+16,mz=cz*C+16,gx0=Math.floor(mx/SR),gz0=Math.floor(mz/SR);
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const s=structAt(gx0+dx,gz0+dz,sx,sz);if(!s||!s.fl)continue;const F=s.fl;if(Math.abs(s.x-mx)>F+24||Math.abs(s.z-mz)>F+24)continue;
@@ -359,7 +403,27 @@ function build(cx,cz,lod,sx,sz,dig){
       if(b===65){if(pn>0.2)top=[0.86,0.80,0.66];const cr=Math.abs(fbm((wx0+lx)/7+3,(wz0+lz)/7-9,1));if(cr<0.04)top=[0.52,0.46,0.36];if(hq<0.006)top=[0.94,0.92,0.88]}
       if(b===66){if(pn>0.2)top=[0.24,0.26,0.22];if(hq<0.04)top=[0.86,0.84,0.88]}
       if(b===67){if(pn>0.2)top=[0.52,0.74,0.30];else if(pn<-0.3)top=[0.36,0.56,0.22]}
-      if(b===68){if(pn>0.2)top=[0.62,0.38,0.22];else if(pn<-0.3)top=[0.34,0.34,0.36];if(hq<0.02)top=[0.24,0.22,0.22]}}
+      if(b===68){if(pn>0.2)top=[0.62,0.38,0.22];else if(pn<-0.3)top=[0.34,0.34,0.36];if(hq<0.02)top=[0.24,0.22,0.22]}
+      if(b===69){if(pn>0.2)top=[0.18,0.30,0.18];else if(pn<-0.3)top=[0.30,0.42,0.24];if(hq<0.02)top=[0.36,0.46,0.30]}
+      if(b===70){const rd=Math.abs(fbm((wx0+lx)/60+11,(wz0+lz)/60-7,1));if(rd<0.035)top=hq<0.5?[0.66,0.62,0.56]:[0.60,0.56,0.50];else if(pn>0.25)top=[0.62,0.60,0.34];if(hq<0.006)top=[0.80,0.74,0.62]}
+      if(b===71){if(pn>0.2)top=[0.32,0.32,0.38];else if(pn<-0.3)top=[0.46,0.48,0.52];if(hq<0.01)top=[0.60,0.70,0.90]}
+      if(b===72){if(pn>0.28)top=[0.30,0.46,0.18];else if(pn<-0.3)top=[0.14,0.13,0.13];if(hq<0.012)top=[0.36,0.20,0.12]}
+      if(b===73){if(pn>0.2)top=[0.24,0.48,0.20];else if(pn<-0.3)top=[0.40,0.62,0.28];if(hq<0.015)top=[0.92,0.90,0.70]}
+      if(b===74){if(pn>0.2)top=[0.56,0.62,0.28];else if(pn<-0.3)top=[0.40,0.52,0.20]}
+      if(b===75){if(pn>0.15)top=[0.46,0.30,0.44];else if(pn<-0.3)top=[0.48,0.50,0.30];if(hq<0.01)top=[0.70,0.64,0.52]}
+      if(b===76){if(pn>0.2)top=[0.70,0.62,0.80];else if(pn<-0.3)top=[0.54,0.50,0.56];if(hq<0.015)top=hq<0.007?[0.60,0.90,0.94]:[0.86,0.60,0.90]}
+      if(b===77){if(pn>0.2)top=[0.10,0.11,0.09];else if(pn<-0.3)top=[0.24,0.22,0.16];if(hq<0.01)top=[0.30,0.26,0.20]}
+      if(b===78){if(pn>0.15)top=[0.54,0.20,0.18];else if(pn<-0.3)top=[0.30,0.10,0.10];if(hq<0.015)top=[0.80,0.74,0.62]}
+      if(b===79){if(pn>0.2)top=[0.22,0.24,0.16];else if(pn<-0.3)top=[0.36,0.32,0.24];const rd=Math.abs(fbm((wx0+lx)/50+31,(wz0+lz)/50-17,1));if(rd<0.03)top=[0.34,0.28,0.20]}
+      if(b===80){if(pn>0.2)top=[0.34,0.34,0.36];else if(pn<-0.3)top=[0.48,0.48,0.50];if(hq<0.006)top=[0.20,0.18,0.24]}
+      if(b===81){if(pn>0.2)top=[0.38,0.32,0.24];else if(pn<-0.3)top=[0.52,0.46,0.38];if(hq<0.02)top=[0.80,0.76,0.66];if(hq>0.97)top=[0.36,0.10,0.08]}
+      if(b===82){if(pn>0.2)top=[0.18,0.16,0.18];else if(pn<-0.3)top=[0.32,0.30,0.32];if(hq<0.02)top=[0.86,0.84,0.80]}
+      if(b===83){if(pn>0.2)top=[0.48,0.12,0.10];else if(pn<-0.3)top=[0.26,0.10,0.08];if(hq<0.012)top=[0.60,0.06,0.06]}
+      if(b===84){if(pn>0.2)top=[0.38,0.42,0.46];else if(pn<-0.3)top=[0.56,0.60,0.62];if(hq<0.01)top=[0.78,0.82,0.86]}
+      if(b===85){if(pn>0.2)top=[0.08,0.07,0.07];else if(pn<-0.3)top=[0.24,0.20,0.18];if(hq<0.02)top=[0.70,0.26,0.06]}
+      if(b===86){if(pn>0.2)top=[0.24,0.44,0.18];else if(pn<-0.3)top=[0.40,0.58,0.28];if(hq<0.015)top=[0.86,0.66,0.72]}
+      if(b===87){if(pn>0.2)top=[0.80,0.66,0.40];else if(pn<-0.3)top=[0.92,0.82,0.58];if(hq<0.01)top=[0.70,0.62,0.48]}
+      if(b===88){if(pn>0.2)top=[0.08,0.06,0.12];else if(pn<-0.3)top=[0.26,0.20,0.34];if(hq<0.015)top=[0.48,0.28,0.70]}}
     if((b===2||b===3)&&hash(wx0+lx,wz0+lz,41)<0.08)top=DIRTTOP;
     {const sl=Math.max(Math.abs(hAt(lx+s,lz)-h),Math.abs(hAt(lx-s,lz)-h),Math.abs(hAt(lx,lz+s)-h),Math.abs(hAt(lx,lz-s)-h))/s;if(sl>=3&&b!==0&&b!==1&&b!==4&&h>WATER+3)top=snowy&&sl<5?SNOW:(hash(wx0+lx,wz0+lz,45)<0.5?STONE:[0.5,0.48,0.54]);}
     if(b===6&&!snowy&&h>=WATER+26&&h<WATER+32)top=[0.42,0.48,0.3];
@@ -476,11 +540,31 @@ function build(cx,cz,lod,sx,sz,dig){
     else if(b===61){ if(r<0.004)t=81; else if(r<0.02)t=6; else if(r<0.08)t=19; }
     else if(b===62){ if(r<0.012)t=82; else if(r<0.06)t=31; else if(r<0.07)t=65; else if(r<0.08)t=11; }
     else if(b===63){ if(r<0.004)t=88; else if(r<0.05)t=13; else if(r<0.07)t=7; else if(r<0.09)t=11; else if(r<0.3)t=9; }
-    else if(b===64){ if(r<0.012)t=6; else if(r<0.02)t=59; else if(r<0.06)t=9; }
+    else if(b===64){ if(r<0.012)t=6;  else if(r<0.06)t=9; }
     else if(b===65){ if(r<0.006)t=85; else if(r<0.012)t=6; else if(r<0.018)t=51; else if(r<0.0195)t=34; else if(r<0.03)t=19; }
     else if(b===66){ if(r<0.012)t=87; else if(r<0.05)t=13; else if(r<0.07)t=11; else if(r<0.14)t=24; }
     else if(b===67){ if(r<0.06)t=31; else if(r<0.064)t=88; else if(r<0.07)t=25; else if(r<0.2)t=9; }
     else if(b===68){ if(r<0.004)t=90; else if(r<0.03)t=6; else if(r<0.04)t=12; else if(r<0.06)t=19; }
+    else if(b===69){ if(r<0.03)t=92; else if(r<0.12)t=13; else if(r<0.15)t=11; else if(r<0.17)t=39; else if(r<0.4)t=9; }
+    else if(b===70){ if(r<0.006)t=93; else if(r<0.009)t=95; else if(r<0.012)t=96; else if(r<0.018)t=45; else if(r<0.03)t=6; else if(r<0.2)t=19; else if(r<0.32)t=9; }
+    else if(b===71){ if(r<0.008)t=98; else if(r<0.03)t=6; else if(r<0.04)t=12; else if(r<0.12)t=19; }
+    else if(b===72){ if(r<0.02)t=100; else if(r<0.03)t=39; else if(r<0.045)t=6; else if(r<0.09)t=19; else if(r<0.12)t=9; }
+    else if(b===73){ if(r<0.05)t=102; else if(r<0.09)t=31; else if(r<0.13)t=7; else if(r<0.15)t=10; else if(r<0.45)t=9; }
+    else if(b===74){ const row=((wx+wz*0.1)%5+5)%5;if(row<1.2&&r<0.85)t=103; else if(r<0.003)t=58; else if(r<0.012)t=6; else if(r<0.32)t=9; else if(r<0.34)t=7; }
+    else if(b===75){ if(r<0.004)t=36; else if(r<0.07)t=18; else if(r<0.3)t=9; else if(r<0.36)t=19; }
+    else if(b===76){ if(r<0.02)t=108; else if(r<0.04)t=6; else if(r<0.05)t=12; else if(r<0.1)t=19; }
+    else if(b===77){ if(r<0.012)t=111; else if(r<0.03)t=115; else if(r<0.05)t=112; else if(r<0.22)t=19; else if(r<0.26)t=6; }
+    else if(b===78){ if(r<0.035)t=113; else if(r<0.07)t=112; else if(r<0.11)t=11; else if(r<0.3)t=19; }
+    else if(b===79){ if(r<0.012)t=114; else if(r<0.035)t=115; else if(r<0.05)t=12; else if(r<0.3)t=9; else if(r<0.34)t=19; }
+    else if(b===80){ if(r<0.008)t=117; else if(r<0.03)t=6; else if(r<0.05)t=12; }
+    else if(b===81){ if(r<0.05)t=112; else if(r<0.08)t=118; else if(r<0.11)t=6; else if(r<0.3)t=19; }
+    else if(b===82){ if(r<0.025)t=87; else if(r<0.05)t=120; else if(r<0.09)t=6; else if(r<0.12)t=112; else if(r<0.2)t=19; }
+    else if(b===84){ if(r<0.015)t=112; else if(r<0.25)t=19; }
+    else if(b===85){ if(r<0.03)t=128; else if(r<0.04)t=126; }
+    else if(b===86){ if(r<0.012)t=130; else if(r<0.016)t=141; else if(r<0.2)t=25; else if(r<0.3)t=13; else if(r<0.34)t=7; }
+    else if(b===87){ if(r<0.006)t=134; else if(r<0.03)t=19; }
+    else if(b===88){ if(r<0.025)t=136; else if(r<0.045)t=137; else if(r<0.05)t=143; }
+    else if(b===83){ if(r<0.02)t=115; else if(r<0.04)t=112; else if(r<0.07)t=11; else if(r<0.3)t=9; else if(r<0.34)t=13; }
     else if(b===12){ if(r<0.08)t=18; else if(r<0.086)t=-1; else if(r<0.088)t=12; else if(r<0.09)t=2; else if(r<0.16)t=19; }
     if(t>=0&&TREES.has(t))t=-1;
     {const gc=8,gx=Math.floor(wx/gc),gz=Math.floor(wz/gc);if(wx-gx*gc===3+Math.floor(hash(gx,gz,61)*2)&&wz-gz*gc===3+Math.floor(hash(gx,gz,62)*2)&&hash(gx,gz,63)<(TP[b]||0))t=treeFor(b,h,hash(gx,gz,64))}
@@ -605,10 +689,18 @@ function avoidList(cx,cz,sx,sz){
 // pola, chaty rolników i wiatraki wokół osad (deterministyczne)
 const CROPS=[20,21,22,20];
 function farmsOf(s){if(s.farm)return s.farm;const plots=[],huts=[],mills=[],rects=[];const city=!!s.city;
-  const ok=(x,z,hw,hd)=>{for(const r of rects)if(Math.abs(r[0]-x)<r[2]+hw+2.5&&Math.abs(r[1]-z)<r[3]+hd+2.5)return false;return true};
+  const ok=(x,z,hw,hd,mr)=>{if(city){const pl=cityPlan(s);for(const [ax,az] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]])if(pl.rho(x+ax*(hw+2)-s.x,z+az*(hd+2)-s.z)<(mr||1.24))return false}for(const r of rects)if(Math.abs(r[0]-x)<r[2]+hw+2.5&&Math.abs(r[1]-z)<r[3]+hd+2.5)return false;return true};
   const flat=(x,z,hw,hd)=>{const ss=[];for(const ax of [-1,0,1])for(const az of [-1,0,1]){const [h,b]=sample(Math.round(x+ax*hw),Math.round(z+az*hd));if(h<WATER+1||b===0)return null;ss.push(h)}ss.sort((a,b)=>a-b);if(ss[8]-ss[0]>2)return null;return ss[4]};
-  if(city)rects.push([s.x,s.z,s.Hs*1.18+6,s.Hs*1.18+6]);else{rects.push([s.x,s.z,14,14]);for(const h of (s.houses||[]))rects.push([h.x,h.z,6.5,6.5])}
-  const N=city?40:30,maxP=city?14:9,R0=city?s.Hs*1.2+12:30,RR=city?40:26;
+  if(!city){rects.push([s.x,s.z,14,14]);for(const h of (s.houses||[]))rects.push([h.x,h.z,6.5,6.5])}
+  /* v182: przedmieścia — domy po obu stronach dróg wychodzących z bram miasta (na wyrównanych działkach), droga brukowana od bramy */
+  const subs=[],sroads=[];if(city){const L=Math.round(34+s.Hs*0.22);
+    [[0,1],[0,-1],[1,0],[-1,0]].forEach(([ux,uz],ai)=>{if(hash(Math.round(s.x),ai,431)>0.78)return;const g0=s.Hs*1.06+4,g1=s.Hs*1.12+12+L;
+      const cx=s.x+ux*(g0+g1)/2,cz=s.z+uz*(g0+g1)/2,hl=(g1-g0)/2;sroads.push(ux?[cx,s.z,hl,2.6]:[s.x,cz,2.6,hl]);
+      for(const sd of [1,-1]){let t=s.Hs*1.1+9,n=0;while(t<g1-4&&n<8){const hw=4.2,off=2.6+1.2+hw,x=Math.round(s.x+ux*t+(uz?sd*off:0))+0.5,z=Math.round(s.z+uz*t+(ux?sd*off:0))+0.5;
+        const hk=hash(Math.round(x),Math.round(z),432);if(hk<0.18){t+=7;continue}
+        if(ok(x,z,hw,hw,1.12)){const h=flat(x,z,3.6,3.6);if(h!=null){rects.push([x,z,hw,hw]);const rot=ux?(sd>0?Math.PI:0):(sd>0?-Math.PI/2:Math.PI/2);
+          subs.push({x,z,h,rot,sub:1,ty:hk<0.45?'chalupa':hk<0.8?'dom':hk<0.92?'chata':'kamienica',fn:hk>0.94?'karczma':hk>0.86?'warsztat':'dom'});n++;t+=9.4+hash(x,z,433)*2.5;continue}}t+=3}}})}
+  const N=city?84:30,maxP=city?28:9,R0=city?s.Hs*1.12+10:30,RR=city?52:26;/* v179: więcej pól i zagród przed murami miasta */
   for(let k=0;k<N&&plots.length<maxP;k++){const a=k/N*Math.PI*2+hash(Math.round(s.x),k,401)*0.4,r=R0+hash(Math.round(s.z),k,402)*RR;
     const x=Math.round(s.x+Math.cos(a)*r)+0.5,z=Math.round(s.z+Math.sin(a)*r)+0.5;if(city&&(Math.abs(x-s.x)<10||Math.abs(z-s.z)<10))continue;
     const hw=4+Math.floor(hash(k,Math.round(s.x),403)*3),hd=5+Math.floor(hash(k,Math.round(s.z),404)*3);if(!ok(x,z,hw,hd))continue;const h=flat(x,z,hw,hd);if(h==null)continue;
@@ -618,14 +710,15 @@ function farmsOf(s){if(s.farm)return s.farm;const plots=[],huts=[],mills=[],rect
     if(i%2===0){for(const sg of [1,-1]){const ax=Math.abs(far[0])>Math.abs(far[1]),x=ax?p.x:p.x+sg*(p.hw+8.5),z=ax?p.z+sg*(p.hd+8.5):p.z;if(!ok(x,z,5,5))continue;const h=flat(x,z,4,4);if(h==null)continue;rects.push([x,z,5,5]);
       const rot=Math.round(Math.atan2(p.x-x,p.z-z)/(Math.PI/2))*(Math.PI/2);huts.push({x,z,h,rot});break}}
     if(mills.length<(city?2:1)&&(i%3===1||(!city&&i===plots.length-1))){const x=p.x+far[0]*(Math.max(p.hw,p.hd)+8),z=p.z+far[1]*(Math.max(p.hw,p.hd)+8);if(ok(x,z,3.5,3.5)){const h=flat(x,z,3,3);if(h!=null){rects.push([x,z,3.5,3.5]);mills.push({x:Math.round(x)+0.5,z:Math.round(z)+0.5,h})}}}});
-  s.farm={plots,huts,mills};return s.farm}
+  for(const q of subs)huts.push(q);s.farm={plots,huts,mills,sroads};return s.farm}
 
 // poziomy miasta (tarasy): pierścienie wokół centrum, zamek na najwyższym tarasie; ulice przechodzą między poziomami schodami
 /*CITYPLAN*/
+function Hsf(c){return c.Hs||60}
 function cityLvl(c,dx,dz,street){return cityPlan(c).lvlAt(dx,dz,street)}
 const CR=1300, ccache=new Map();
-function cityAt(gx,gz,sx,sz){
-  const key=gx+','+gz+','+sx+','+sz;if(ccache.has(key))return ccache.get(key);let res=null;
+function cityRaw(gx,gz,sx,sz){
+  const key='r'+gx+','+gz+','+sx+','+sz;if(ccache.has(key))return ccache.get(key);let res=null;
   if(hash(gx,gz,301)<0.8){
     const cx=gx*CR+CR/2+(hash(gx,gz,302)-0.5)*CR*0.5,cz=gz*CR+CR/2+(hash(gx,gz,303)-0.5)*CR*0.5;
     for(let t=0;t<48&&!res;t++){
@@ -640,9 +733,17 @@ function cityAt(gx,gz,sx,sz){
       res={id:'C'+gx+'_'+gz,city:1,gx,gz,x:x+0.5,z:z+0.5,h:Math.max(WATER+2,ss[ss.length>>1]),b,race,kid:KK?KK.id:null,Hs,houses:[]};
       {const nB=[36.5,59.5,82.5].filter(q=>q<Hs-8).length,st=2+(hash(gx,gz,306)<0.45?1:0);res.lv=[];for(let k=0;k<=nB;k++)res.lv.push((nB-k)*st);res.cq=[hash(gx,gz,307)<0.5?1:-1,hash(gx,gz,308)<0.5?1:-1];{const K=cityPlan(res).castle;res.kq=[K.x,K.z,K.R]}}
       if(GEN===2){res.gen=2;let best=-1,bd=1e9;[[0,-1],[0,1],[-1,0],[1,0]].forEach(([ax,az],si)=>{for(let rr=Hs+8;rr<=Hs+110;rr+=4){const px=x+ax*rr,pz=z+az*rr;if(sample(px,pz)[0]<WATER-1){if(rr<bd){bd=rr;best=si}break}}});if(best>=0){res.port=best;res.portD=bd}}
-      farmsOf(res);
     }
   }
+  capSet(ccache,key,res);return res;
+}
+/* v212: miasta nie mogą stać blisko siebie — z dwóch zbyt bliskich zostaje to o wyższym priorytecie */
+function cityAt(gx,gz,sx,sz){
+  const key=gx+','+gz+','+sx+','+sz;if(ccache.has(key))return ccache.get(key);let res=cityRaw(gx,gz,sx,sz);
+  if(res){const pr=hash(gx,gz,309);
+    for(let dz=-1;dz<=1&&res;dz++)for(let dx=-1;dx<=1&&res;dx++){if(!dx&&!dz)continue;const o=cityRaw(gx+dx,gz+dz,sx,sz);if(!o)continue;
+      if(Math.hypot(o.x-res.x,o.z-res.z)<res.Hs+o.Hs+900&&hash(gx+dx,gz+dz,309)>pr)res=null}
+    if(res)farmsOf(res)}
   capSet(ccache,key,res);return res;
 }
 function cityNear(wx,wz,sx,sz,pad){const gx=Math.floor(wx/CR),gz=Math.floor(wz/CR);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const c=cityAt(gx+dx,gz+dz,sx,sz);if(c&&Math.abs(c.x-wx)<c.Hs+pad&&Math.abs(c.z-wz)<c.Hs+pad)return c}return null}

@@ -150,7 +150,7 @@ function exitBoat(land){
 function boatPhysics(dt){
   const p=player.p,mul=hasP('plywak')?1.25:1;
   if(keys.has('KeyA'))VH.bry+=1.7*dt;if(keys.has('KeyD'))VH.bry-=1.7*dt;
-  if(keys.has('KeyW'))VH.spd=Math.min((MNT.sail?17:11)*mul,VH.spd+7*dt);else if(keys.has('KeyS'))VH.spd=Math.max(-4,VH.spd-7*dt);else VH.spd*=1-0.7*dt;
+  /* v177: szybsza łódź */if(keys.has('KeyW'))VH.spd=Math.min((MNT.sail?27:18)*mul,VH.spd+11*dt);else if(keys.has('KeyS'))VH.spd=Math.max(-6,VH.spd-10*dt);else VH.spd*=1-0.7*dt;
   const nx=p.x+Math.sin(VH.bry)*VH.spd*dt,nz=p.z+Math.cos(VH.bry)*VH.spd*dt,ax=nx+Math.sin(VH.bry)*(VH.spd>=0?3.9:-2.1),az=nz+Math.cos(VH.bry)*(VH.spd>=0?3.9:-2.1),ah=colAt(ax,az);
   const curL=VH.wl||WATER,aL=ah===null?curL:wlAt(ax,az);
   const iced=season===2&&WATER_U.uIce.value>0.5&&curL===WATER;
@@ -183,7 +183,7 @@ setTimeout(renderHot,500);
 INV.pets=INV.pets||[];INV.food=INV.food||{koniczyna:2,marchew:2,owies:1,mieso:1};if(INV.treat){INV.food.mieso=(INV.food.mieso||0)+INV.treat}delete INV.treat;
 let PET=null;
 function petDef(){return INV.pets.find(p=>p.id===INV.petA)||null}
-function spawnPet(){despawnPet();const d=petDef();if(!d)return;const m=makeEnemy(d.t,false);m.add(nameTag(d.name||EDEF[d.t].n,'#7dd87d'));m.children[m.children.length-1].position.y=(EDEF[d.t].legs.length?1.9:1.5)*(EDEF[d.t].sc||1);scene.add(m);
+function spawnPet(){despawnPet();const d=petDef();if(!d)return;const m=makeEnemy(d.t,false);m.add(nameTag(d.name||EDEF[d.t].n,'#7dd87d'));m.children[m.children.length-1].position.y=((EDEF[d.t].legs&&EDEF[d.t].legs.length)?1.9:1.5)*(EDEF[d.t].sc||1);scene.add(m);
   const a=player.ry+Math.PI;PET={t:d.t,m,p:new THREE.Vector3(player.p.x+Math.sin(a)*2,player.p.y,player.p.z+Math.cos(a)*2),ry:player.ry,cd:0,st:0,stT:0,speed:0}}
 function despawnPet(){if(PET){scene.remove(PET.m);PET.m.userData.mat.dispose();PET=null}if(VH.mode===3)VH.mode=0}
 
@@ -248,7 +248,7 @@ function toggleMount(){
 }
 function vehFrame(dt){
   if(VH.mode===1&&VH.boat){VH.boat.position.set(player.p.x,player.p.y-0.1,player.p.z);VH.boat.rotation.y=VH.bry;animBoat(VH.boat,VH.spd,dt)}
-  if(VH.mode===3&&PET)meRef.position.y+=mountH(PET.t,PET.m)||0.8;
+  if(VH.mode===3&&PET)meRef.position.y+=PET.seat||mountH(PET.t,PET.m)||0.8;
   mountFrame(dt);lavaTick(dt);if((performance.now()|0)%30<17)kingTick();arenaTick(dt);arenaHud();
   if(VH.mode===3&&player.swim){VH.mode=0}
   const u=meRef.userData;if(VH.mode===4){const hb=remotes.get(VH.host)&&remotes.get(VH.host).boat;if(hb){meRef.rotation.x=hb.rotation.x;meRef.rotation.z=hb.rotation.z}seatPose(u)}
@@ -267,8 +267,9 @@ function remoteVeh(r,c,dt){
   if(c.veh===1){if(!r.boat){r.boat=makeBoat();scene.add(r.boat)}r.boat.position.set(r.g.position.x,r.g.position.y-0.1,r.g.position.z);r.boat.rotation.y=c.bry||0;animBoat(r.boat,c.bs||0,dt)}else if(r.boat){scene.remove(r.boat);r.boat=null}
   if(c.veh===2){if(!r.gl){r.gl=makeGlider();r.g.add(r.gl)}}else if(r.gl){r.g.remove(r.gl);r.gl=null}
   const u=r.g.userData;if(c.veh===1||c.veh===3||c.veh===4){u.ll.rotation.x=-1.35;u.rl.rotation.x=-1.35}
-  if(c.veh===4){const hb=c.bh===NET.id?VH.boat:(remotes.get(c.bh)||{}).boat;if(hb){const sp=seatPos(hb,BSEAT.pas);r.g.position.set(sp[0],sp[1],sp[2]);r.g.rotation.set(hb.rotation.x,sp[3]+Math.PI,hb.rotation.z)}seatPose(u)}if(c.veh===3&&c.pet&&mountH(c.pet[0]))r.g.position.y+=mountH(c.pet[0]);if(c.veh===2){u.la.rotation.x=-2.9;u.ra.rotation.x=-2.9}
+  if(c.veh===4){const hb=c.bh===NET.id?VH.boat:(remotes.get(c.bh)||{}).boat;if(hb){const sp=seatPos(hb,BSEAT.pas);r.g.position.set(sp[0],sp[1],sp[2]);r.g.rotation.set(hb.rotation.x,sp[3]+Math.PI,hb.rotation.z)}seatPose(u)}if(c.veh===3&&c.pet&&(c.pet[8]||mountH(c.pet[0])))r.g.position.y+=c.pet[8]||mountH(c.pet[0]);if(c.veh===2){u.la.rotation.x=-2.9;u.ra.rotation.x=-2.9}
   if(c.pet){if(!r.pet||r.petT!==c.pet[0]){if(r.pet)scene.remove(r.pet);r.pet=makeEnemy(c.pet[0],false);r.petT=c.pet[0];{const d=EDEF[c.pet[0]],tg=nameTag((c.pet[6]||d.n)+' · '+r.name,'#7dd87d');tg.position.y=((d.legs&&d.legs.length)?1.9:1.5)*(d.sc||1);r.pet.add(tg)}scene.add(r.pet);r.pet.position.set(c.pet[1],c.pet[2],c.pet[3])}
+    {const rs=c.pet[7]||0;if(r.petRsM!==r.pet){r.petRsM=r.pet;r.petRs=0}if(r.petRs!==rs){if(r.petRs)r.pet.scale.multiplyScalar(1/r.petRs);if(rs)r.pet.scale.multiplyScalar(rs);r.petRs=rs}}
     const ox=r.pet.position.x,oz=r.pet.position.z;r.pet.position.x+=(c.pet[1]-ox)*Math.min(1,10*dt);r.pet.position.y+=(c.pet[2]-r.pet.position.y)*Math.min(1,10*dt);r.pet.position.z+=(c.pet[3]-oz)*Math.min(1,10*dt);r.pet.rotation.y=c.pet[4];
     animEnemy(r.pet,Math.min(9,Math.hypot(r.pet.position.x-ox,r.pet.position.z-oz)/Math.max(dt,1e-3)),dt,c.pet[5]||0,0,false)}
   else if(r.pet){scene.remove(r.pet);r.pet=null}
@@ -334,8 +335,8 @@ function renderPets(){
 $('petsui').onclick=e=>{{const fx=e.target.closest('[data-folx]');if(fx){dismissFol(+fx.dataset.folx);renderPets();return}}{const b=e.target.closest('[data-fperk]');if(b){const [i,k]=b.dataset.fperk.split(':'),d=INV.fol[+i];if(d&&folPts(d)>0&&fpk(d,k)<5){d.pp=d.pp||{};d.pp[k]=(d.pp[k]||0)+1;const f=FOL[+i];if(f){f.max=folMaxHp(d);f.hp=Math.min(f.hp||f.max,f.max)}saveInv();window.__fopen=+i}renderPets();return}}
   {const b=e.target.closest('[data-fren]');if(b){const i=+b.dataset.fren,inp=document.querySelector(`[data-fname="${i}"]`),d=INV.fol[i],nm=(inp&&inp.value||'').trim().slice(0,22);if(d&&nm){d.name=nm;saveInv();spawnFols();toast('Najemnik nazywa się teraz: '+nm,'#ffd34d')}renderPets();return}}
   {const b=e.target.closest('[data-fslot]');if(b){const [i,k]=b.dataset.fslot.split(':');folPick=folPick&&folPick.i===+i&&folPick.k===k?null:{i:+i,k};renderPets();return}}
-  {const b=e.target.closest('[data-fput]');if(b){const [i,bi]=b.dataset.fput.split(':').map(Number),d=INV.fol[i],it=INV.bag[bi];if(d&&it&&it.slot===folPick.k){d.eq=d.eq||{};if(it.slot==='tarcza'&&TWOH(d.eq.bron||{base:d.w})){toast(d.name+' walczy bronią dwuręczną – tarcza się nie przyda','#ff8a7a');return}if(it.slot==='bron'&&TWOH(it)&&d.eq.tarcza){INV.bag.push(d.eq.tarcza);delete d.eq.tarcza}const old=d.eq[it.slot];INV.bag.splice(bi,1);if(old)INV.bag.push(old);d.eq[it.slot]=it;if(it.slot==='bron'){d.w0=d.w0||d.w;d.w=WEAP[it.base]?it.base:d.w}const f=FOL[i];if(f){f.max=folMaxHp(d);f.hp=Math.min(f.hp||f.max,f.max)}saveInv();spawnFols();toast(d.name+' zakłada: '+it.name,RAR[it.rar].c);folPick=null}renderPets();return}}
-  {const b=e.target.closest('[data-foff]');if(b){const [i,k]=b.dataset.foff.split(':'),d=INV.fol[+i];if(d&&d.eq&&d.eq[k]){if(INV.bag.length>=bagN()){toast('Plecak pełny','#ff8a7a');return}INV.bag.push(d.eq[k]);delete d.eq[k];if(k==='bron'&&d.w0)d.w=d.w0;saveInv();spawnFols();folPick=null}renderPets();return}}{const b=e.target.closest('[data-pperk]');if(b){const p=INV.pets.find(q=>q.id===petSel);if(p&&petPts(p)>0){p.pp=p.pp||{};p.pp[b.dataset.pperk]=Math.min(5,(p.pp[b.dataset.pperk]||0)+1);saveInv();renderPets()}return}}const s=e.target.closest('[data-psel]');if(s){petSel=s.dataset.psel;for(const p of INV.pets)p.rel=0;renderPets();return}
+  {const b=e.target.closest('[data-fput]');if(b){const [i,bi]=b.dataset.fput.split(':').map(Number),it=INV.bag[bi];if(it&&folPick&&it.slot===folPick.k&&folEquipItem(i,bi))folPick=null;renderPets();return}}
+  {const b=e.target.closest('[data-foff]');if(b){const [i,k]=b.dataset.foff.split(':');if(folUnequip(+i,k))folPick=null;renderPets();return}}{const b=e.target.closest('[data-pperk]');if(b){const p=INV.pets.find(q=>q.id===petSel);if(p&&petPts(p)>0){p.pp=p.pp||{};p.pp[b.dataset.pperk]=Math.min(5,(p.pp[b.dataset.pperk]||0)+1);saveInv();renderPets()}return}}const s=e.target.closest('[data-psel]');if(s){petSel=s.dataset.psel;for(const p of INV.pets)p.rel=0;renderPets();return}
   const b=e.target.closest('[data-pact]');if(!b)return;const p=INV.pets.find(q=>q.id===petSel);if(!p)return;const a=b.dataset.pact;
   if(a==='on'){INV.petA=p.id;spawnPet();toast((p.name||EDEF[p.t].n)+' jest teraz twoim kompanem','#7dd87d')}
   else if(a==='off'){INV.petA=null;despawnPet()}
@@ -353,3 +354,9 @@ $('pets').onclick=e=>{if(e.target.closest('#openpets2')){toggleInv();togglePets(
   else if(b.dataset.pet==='off'){INV.petA=null;despawnPet()}else{INV.petA=INV.pets[+b.dataset.pet].id;spawnPet()}
   saveInv();renderInv()};
 
+
+/* v177: zakładanie/zdejmowanie przedmiotów towarzyszy — wspólne dla okna drużyny i ekwipunku gracza */
+function folSlotOk(d,slot){return FOLSL.some(q=>q[0]===slot)&&!(slot==='helm'&&RACES[d.race]&&RACES[d.race].nohelm)}
+function folEquipItem(i,bi){const d=INV.fol[i],it=INV.bag[bi];if(!d||!it)return false;if(!folSlotOk(d,it.slot)){toast(d.name+' nie może tego założyć','#ff8a7a');return false}d.eq=d.eq||{};if(it.slot==='tarcza'&&TWOH(d.eq.bron||{base:d.w})){toast(d.name+' walczy bronią dwuręczną – tarcza się nie przyda','#ff8a7a');return false}
+  INV.bag.splice(bi,1);if(it.slot==='bron'&&TWOH(it)&&d.eq.tarcza){INV.bag.push(d.eq.tarcza);delete d.eq.tarcza}const old=d.eq[it.slot];if(old)INV.bag.push(old);d.eq[it.slot]=it;if(it.slot==='bron'){d.w0=d.w0||d.w;d.w=WEAP[it.base]?it.base:d.w}const f=FOL[i];if(f){f.max=folMaxHp(d);f.hp=Math.min(f.hp||f.max,f.max)}saveInv();spawnFols();toast(d.name+' zakłada: '+it.name,RAR[it.rar].c);return true}
+function folUnequip(i,k){const d=INV.fol[i];if(!d||!d.eq||!d.eq[k])return false;if(INV.bag.length>=bagN()){toast('Plecak pełny','#ff8a7a');return false}INV.bag.push(d.eq[k]);delete d.eq[k];if(k==='bron'&&d.w0)d.w=d.w0;const f=FOL[i];if(f){f.max=folMaxHp(d);f.hp=Math.min(f.hp||f.max,f.max)}saveInv();spawnFols();return true}

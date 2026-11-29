@@ -246,18 +246,18 @@ function lmFurnish(f,s,C){const {P,X,Z,SOL,npc,torch,table,barrel,fire,r,W,D,WD,
   const shelf=(i,j,len,ax)=>{SOL(i,j,ax?i:i+len-1,ax?j+len-1:j);const cx=ax?X(i+0.5):X(i+len/2),cz=ax?Z(j+len/2):Z(j+0.5);P(cx,1.3,cz,ax?0.6:len,2.6,ax?len:0.6,WD);for(const y of [0.5,1.1,1.7,2.3])for(let q=0;q<len*3;q++){const o=-len/2+0.17+q*0.33;P(ax?cx:cx+o,y+0.16,ax?cz+o:cz,ax?0.45:0.22,0.3,ax?0.22:0.45,['#7a2a22','#2f4f7f','#5a7a3a','#8a6a2a','#5a3a6a'][(q+Math.round(y*7))%5])}};
   const bed=(i,j)=>{SOL(i,j,i,j+1);P(X(i+0.5),0.3,Z(j+1),0.9,0.3,1.9,WD);P(X(i+0.5),0.5,Z(j+1),0.8,0.12,1.8,'#d8d0b8');P(X(i+0.5),0.58,Z(j+1.3),0.82,0.06,1.1,CLO);P(X(i+0.5),0.6,Z(j+0.3),0.6,0.1,0.35,'#f0ece0')};
   const rack=(x,z,ax)=>{P(x,1.1,z,ax?0.2:1.6,0.1,ax?1.6:0.2,WDD);for(let q=0;q<4;q++){const o=-0.6+q*0.4;P(ax?x:x+o,1.2,ax?z+o:z,0.06,1.6,0.06,q%2?'#aeb6bd':'#8a8f94');P(ax?x:x+o,2.0,ax?z+o:z,0.2,0.16,0.06,'#6b4528')}};
-  const chand=(x,z,big)=>{const y=ce-(big?1.6:0.9);P(x,(y+ce)/2,z,0.06,ce-y,0.06,'#3a3a40');P(x,y,z,big?2.2:1.3,0.1,big?2.2:1.3,'#3a2a1a');for(let q=0;q<(big?8:4);q++){const a=q/(big?8:4)*Math.PI*2,rr=big?1.0:0.55;candle(x+Math.cos(a)*rr,y+0.1,z+Math.sin(a)*rr)}s.lights.push([s.x0+W/2+x,s.fy+y,s.z0+D/2+z,big?11:7,big?1.1:0.8,[1,0.8,0.5]])};
+  const chand=(x,z,big)=>{(s.chandPos=s.chandPos||[]).push([x,z,big]);const _sec=IN_SEC;IN_SEC='chand';try{chand0(x,z,big)}finally{IN_SEC=_sec}};const chand0=(x,z,big)=>{const y=ce-(big?1.6:0.9);P(x,(y+ce)/2,z,0.06,ce-y,0.06,'#3a3a40');P(x,y,z,big?2.2:1.3,0.1,big?2.2:1.3,'#3a2a1a');for(let q=0;q<(big?8:4);q++){const a=q/(big?8:4)*Math.PI*2,rr=big?1.0:0.55;candle(x+Math.cos(a)*rr,y+0.1,z+Math.sin(a)*rr)}s.lights.push([s.x0+W/2+x,s.fy+y,s.z0+D/2+z,big?11:7,big?1.1:0.8,[1,0.8,0.5]])};
   if(f==='katedra'){// nawa z kolumnadą, ławy, ołtarz w prezbiterium, witraże, organy, żyrandole
-    for(let j=3;j<D-3;j+=4){pillar(3,j);pillar(W-4,j)}for(let j=7;j<D-3;j+=2){for(const [a,b] of [[4,5],[W-6,W-5]]){SOL(a,j,b,j);P(X(a+1),0.45,Z(j+0.5),2,0.1,0.6,WD);P(X(a+1),0.75,Z(j+0.85),2,0.5,0.08,WD)}}
-    for(let q=0;q<D-6;q++)P(0,0.015,Z(4+q+0.5),2,0.02,1,q%2?'#8a2a2a':'#a83a2a');
-    SOL(4,1,W-5,3);P(0,0.2,Z(2),W-8,0.4,3.6,'#c8c0b0');P(0,0.55,Z(2),W-9,0.3,3,'#d8d0c0');P(0,1.2,Z(2),3,1,1.2,'#e8e2d6');P(0,1.73,Z(2),3.2,0.06,1.4,'#a8352a');for(const x of [-1.2,-0.4,0.4,1.2])candle(x,1.76,Z(2));
-    P(0,3.6,Z(1)+0.1,0.3,3.2,0.12,GOLD);P(0,4.4,Z(1)+0.1,1.6,0.3,0.12,GOLD);P(0,4.4,Z(1)+0.14,0.6,0.6,0.1,'!#fff0c0');
-    for(let q=0;q<5;q++)P(X(1)+0.06,ce-2.6,Z(4+q*4),0.06,3.4,1,VIT[q%5]),P(X(W-1)-0.06,ce-2.6,Z(4+q*4),0.06,3.4,1,VIT[(q+2)%5]);
-    for(let q=0;q<7;q++){const a=q/7*Math.PI;P(Math.cos(a)*1.6,ce-2.4+Math.sin(a)*1.0,Z(1)+0.06,0.6,0.6,0.06,VIT[q%5])}
-    SOL(1,1,2,3);P(X(2),1.6,Z(2),1.8,3.2,2.6,WDD);for(let q=0;q<8;q++)P(X(1.4)+(q%2)*0.4,3.4+q*0.25,Z(1)+0.4+q*0.28,0.12,1.6+q*0.3,0.12,'#c9b070');
-    for(let j=6;j<D-3;j+=6)chand(0,Z(j),1);for(const [i,j] of [[W-3,D-4],[2,D-4]]){SOL(i,j,i,j);P(X(i+0.5),0.6,Z(j+0.5),0.6,1.2,0.6,ST);P(X(i+0.5),1.25,Z(j+0.5),0.8,0.1,0.8,'#6a8ab8')}
-    for(let k=0;k<12;k++)candle(X(W-2.5)+(k%4)*0.2,0.9,Z(4)+Math.floor(k/4)*0.25);P(X(W-2.2),0.45,Z(4.3),0.9,0.9,0.9,ST);
-    npc('starszy','Biskup',W/2,3.8,0);npc('mieszk','Mnich',3,D-6,Math.PI*0.5);npc('mieszk','Wierny',W/2-2,9,Math.PI);s.heal=1}
+    IN_SEC='pillars';for(let j=3;j<D-3;j+=4){pillar(3,j);pillar(W-4,j)}IN_SEC='pews';for(let j=7;j<D-3;j+=2){for(const [a,b] of [[4,5],[W-6,W-5]]){SOL(a,j,b,j);P(X(a+1),0.45,Z(j+0.5),2,0.1,0.6,WD);P(X(a+1),0.75,Z(j+0.85),2,0.5,0.08,WD)}}
+    IN_SEC='carpet';for(let q=0;q<D-6;q++)P(0,0.015,Z(4+q+0.5),2,0.02,1,q%2?'#8a2a2a':'#a83a2a');
+    IN_SEC='altar';SOL(4,1,W-5,3);P(0,0.2,Z(2),W-8,0.4,3.6,'#c8c0b0');P(0,0.55,Z(2),W-9,0.3,3,'#d8d0c0');P(0,1.2,Z(2),3,1,1.2,'#e8e2d6');P(0,1.73,Z(2),3.2,0.06,1.4,'#a8352a');for(const x of [-1.2,-0.4,0.4,1.2])candle(x,1.76,Z(2));
+    IN_SEC='cross';P(0,3.6,Z(1)+0.1,0.3,3.2,0.12,GOLD);P(0,4.4,Z(1)+0.1,1.6,0.3,0.12,GOLD);P(0,4.4,Z(1)+0.14,0.6,0.6,0.1,'!#fff0c0');
+    IN_SEC='vit';for(let q=0;q<5;q++)P(X(1)+0.06,ce-2.6,Z(4+q*4),0.06,3.4,1,VIT[q%5]),P(X(W-1)-0.06,ce-2.6,Z(4+q*4),0.06,3.4,1,VIT[(q+2)%5]);
+    IN_SEC='rose';for(let q=0;q<7;q++){const a=q/7*Math.PI;P(Math.cos(a)*1.6,ce-2.4+Math.sin(a)*1.0,Z(1)+0.06,0.6,0.6,0.06,VIT[q%5])}
+    IN_SEC='organ';SOL(1,1,2,3);P(X(2),1.6,Z(2),1.8,3.2,2.6,WDD);for(let q=0;q<8;q++)P(X(1.4)+(q%2)*0.4,3.4+q*0.25,Z(1)+0.4+q*0.28,0.12,1.6+q*0.3,0.12,'#c9b070');
+    IN_SEC='chand';for(let j=6;j<D-3;j+=6)chand(0,Z(j),1);IN_SEC='fonts';for(const [i,j] of [[W-3,D-4],[2,D-4]]){SOL(i,j,i,j);P(X(i+0.5),0.6,Z(j+0.5),0.6,1.2,0.6,ST);P(X(i+0.5),1.25,Z(j+0.5),0.8,0.1,0.8,'#6a8ab8')}
+    IN_SEC='candles';for(let k=0;k<12;k++)candle(X(W-2.5)+(k%4)*0.2,0.9,Z(4)+Math.floor(k/4)*0.25);P(X(W-2.2),0.45,Z(4.3),0.9,0.9,0.9,ST);
+    IN_SEC='';npc('starszy','Biskup',W/2,3.8,0);npc('mieszk','Mnich',3,D-6,Math.PI*0.5);npc('mieszk','Wierny',W/2-2,9,Math.PI);s.heal=1}
   else if(f==='ratusz'){// sala rady: długi stół, krzesło burmistrza na podeście, mapy, chorągwie, tablica ogłoszeń, mechanizm zegara
     SOL(4,4,W-5,6);P(0,0.8,Z(5.5),W-8,0.12,2.6,'#5a3a22');for(const x of [X(4.5),X(W-4.5)])for(const z of [Z(4.4),Z(6.6)])P(x,0.4,z,0.2,0.8,0.2,WDD);P(0,0.81,Z(5.5),W-9,0.02,1.6,'#2f5f3f');
     for(let i=5;i<W-5;i+=2){P(X(i+0.5),0.45,Z(3.5),0.6,0.1,0.6,WD);P(X(i+0.5),0.9,Z(3.2),0.6,0.8,0.08,WD);P(X(i+0.5),0.45,Z(7.5),0.6,0.1,0.6,WD);P(X(i+0.5),0.9,Z(7.8),0.6,0.8,0.08,WD)}

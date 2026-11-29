@@ -1,7 +1,7 @@
 // Gra CO-OP — wersja .exe (Electron)
 // Okno gry + przekaźnik WebSocket na porcie 7777 do gry przez Radmin VPN:
 // host łączy się z własnym przekaźnikiem (127.0.0.1), drugi gracz z IP hosta z Radmina.
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 
@@ -45,9 +45,12 @@ function createWindow() {
     if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
   });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  // zamykanie okna nigdy nie jest blokowane przez stronę (beforeunload) — wcześniej trzeba było używać Menedżera zadań
+  win.webContents.on('will-prevent-unload', (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
 }
 
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.whenReady().then(() => { startRelay(); createWindow(); });
+ipcMain.on('coop-quit', () => { if (relay) relay.close(); app.quit(); });
 app.on('window-all-closed', () => { if (relay) relay.close(); app.quit(); });

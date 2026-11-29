@@ -1,10 +1,10 @@
 // =================== ETAP 2: walka, wrogowie, łup, ekwipunek ===================
-const RAR=[{n:'Zwykły',c:'#e9e6df'},{n:'Niezwykły',c:'#62d26d'},{n:'Rzadki',c:'#4ea3ff'},{n:'Epicki',c:'#b874ff'},{n:'Legendarny',c:'#ff9d2e'}];
-const RMUL=[1,1.22,1.5,1.85,2.3];
+const RAR=[{n:'Zwykły',c:'#e9e6df'},{n:'Niezwykły',c:'#62d26d'},{n:'Rzadki',c:'#4ea3ff'},{n:'Epicki',c:'#b874ff'},{n:'Legendarny',c:'#ff9d2e'},{n:'Mityczny',c:'#ff4a6a'},{n:'Pradawny',c:'#36e8d0'},{n:'Boski',c:'#fff27a'}];
+const RMUL=[1,1.22,1.5,1.85,2.3,2.85,3.5,4.3];
 const WEAP={luk:{n:'Łuk',dmg:9,spd:0.9,rng:30,proj:'arrow'},kostur:{n:'Kostur',dmg:11,spd:0.75,rng:26,proj:'bolt'},miecz:{n:'Miecz',dmg:10,spd:1.0,rng:2.4},topor:{n:'Topór',dmg:14,spd:0.78,rng:2.4},mlot:{n:'Młot',dmg:19,spd:0.6,rng:2.5},sztylet:{n:'Sztylety',dmg:6.2,spd:1.65,rng:2.0},wlocznia:{n:'Włócznia',dmg:12,spd:0.9,rng:3.0},buzdygan:{n:'Buzdygan',dmg:15,spd:0.75,rng:2.3},szabla:{n:'Szabla',dmg:9,spd:1.25,rng:2.3},halabarda:{n:'Halabarda',dmg:20,spd:0.55,rng:3.2},kusza:{n:'Kusza',dmg:14,spd:0.6,rng:34,proj:'arrow'},rozdzka:{n:'Różdżka',dmg:8,spd:1.2,rng:24,proj:'bolt'}};
 const ARM={tarcza:{n:'Tarcza',def:3,hp:14},latarnia:{n:'Latarnia',def:0,hp:0},helm:{n:'Hełm',def:2,hp:10},zbroja:{n:'Napierśnik',def:4,hp:25},rekawice:{n:'Rękawice',def:1.5,hp:8},buty:{n:'Buty',def:1.5,hp:8},pierscien:{n:'Pierścień',def:0,hp:6},amulet:{n:'Amulet',def:0,hp:10}};
 const SLOTS=[['bron','Broń'],['dyst','Broń dystansowa'],['tarcza','Tarcza'],['helm','Hełm'],['zbroja','Napierśnik'],['rekawice','Rękawice'],['buty','Buty'],['pierscien','Pierścień'],['amulet','Amulet'],['latarnia','Latarnia']];
-const LAMPR=[10,14,19,25,33];
+const LAMPR=[10,14,19,25,33,40,48,56];
 const ARMT=[{k:'skora',m:'skórzany',p:'skórzane',x:0.8,c:'#7a5030'},{k:'kolcz',m:'kolczy',p:'kolcze',x:1.0,c:'#9aa0a6'},{k:'plyt',m:'płytowy',p:'płytowe',x:1.25,c:'#c9cfd4'},{k:'elf',m:'elfi',p:'elfie',x:1.1,c:'#6aa07a'},{k:'krasn',m:'krasnoludzki',p:'krasnoludzkie',x:1.35,c:'#b8873a'},{k:'smok',m:'smoczy',p:'smocze',x:1.6,c:'#9a2a22'}];
 const WEAPV={
  miecz:[['krotki','Krótki miecz',0.9,1.15,0.75],['dlugi','Długi miecz',1.1,0.92,1.1],['poltora','Miecz półtoraręczny',1.25,0.82,1.3],['tasak','Tasak',1.05,1.0,0.8]],
@@ -23,9 +23,11 @@ const SUFF=['Wilka','Burzy','Świtu','Zmierzchu','Olbrzyma','Mrozu','Płomienia'
 const BONUS={crit:['Trafienie krytyczne','%'],haste:['Szybkość ataku','%'],hpb:['Zdrowie','']};
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
 let itemSeq=Date.now()%1e6;
-function rollRarity(boost){const r=Math.random()*100-(boost+(LUCK.t>0?18:0))*0.4;return r<0.35?4:r<2.2?3:r<8?2:r<28?1:0}
+/* v205: tiery 5–7 (mityczny, pradawny, boski) — tylko z legendarnego rzutu, rzadkie, rosną z bonusem i poziomem */
+function rollRarity(boost,lvl){const b=rollRarity0(boost);if(b<4)return b;const L=lvl||(typeof HERO!=='undefined'?HERO.lvl:1)||1,ch=0.05+(boost||0)*0.0025+(LUCK.t>0?0.04:0);if(L<6||Math.random()>ch)return 4;if(L<12||Math.random()>0.3)return 5;if(L<20||Math.random()>0.3)return 6;return 7}
+function rollRarity0(boost){const r=Math.random()*100-(boost+(LUCK.t>0?18:0))*0.4;return r<0.35?4:r<2.2?3:r<8?2:r<28?1:0}
 function genItem(lvl,boost=0,forceSlot,cls){
-  const rar=rollRarity(boost), slot=forceSlot||pick(['bron','bron','helm','zbroja','rekawice','buty','pierscien','amulet','latarnia','tarcza']);
+  const rar=rollRarity(boost,lvl), slot=forceSlot||pick(['bron','bron','helm','zbroja','rekawice','buty','pierscien','amulet','latarnia','tarcza']);
   const sc=(1+0.13*(lvl-1))*RMUL[rar]*rnd(0.9,1.1);
   const it={id:'i'+(itemSeq++),slot,rar,lvl};
   if(slot==='bron'){const WB=['miecz','miecz','topor','mlot','sztylet','kostur','luk','luk','luk','wlocznia','buzdygan','szabla','halabarda','kusza','rozdzka'];it.base=pick(WB);const w=WEAP[it.base],V=pick(WEAPV[it.base]);it.var=V[0];it.dmg=+(w.dmg*sc*V[2]).toFixed(1);it.spd=+(w.spd*V[3]).toFixed(2);if(V[5])it.rngM=V[5];it.name=V[1]+' '+pick(SUFF)}
@@ -33,7 +35,7 @@ function genItem(lvl,boost=0,forceSlot,cls){
   if(slot==='tarcza'){const TV=[['puklerz','Puklerz',0.75],['okuta','Tarcza okuta',1],['herbowa','Tarcza herbowa',1.15],['wiezowa','Tarcza wieżowa',1.4]],tv=TV[Math.min(3,Math.floor(Math.random()*(2+rar*0.6)))];it.var=tv[0];it.def=+(ARM.tarcza.def*sc*tv[2]).toFixed(1);it.hp=Math.round(ARM.tarcza.hp*sc*tv[2]);it.block=+(10+rar*3+tv[2]*4).toFixed(0);it.name=tv[1]+' '+pick(SUFF);it.mat=rar>=3?'plyt':rar>=1?'krasn':undefined;if(!it.mat)delete it.mat}
   if(slot==='pierscien'||slot==='amulet')it.lk=Math.floor(Math.random()*6);if(slot==='latarnia')it.lk=Math.floor(Math.random()*5);
   it.sd=1+Math.floor(Math.random()*99999);
-  if(slot==='bron'||['helm','zbroja','rekawice','buty'].includes(slot)){it.lk=Math.random()<[0.06,0.12,0.3,0.55,0.75][rar]?5+Math.floor(Math.random()*5):Math.floor(Math.random()*5);if(slot!=='bron'&&it.lk<5&&Math.random()<0.65){const q=Math.floor(Math.random()*16);it.lk=q<8?10+q:18+q}if(slot!=='bron'&&rar>=3&&Math.random()<(rar>=4?0.6:0.3))it.lk=18+Math.floor(Math.random()*7)}
+  if(slot==='bron'||['helm','zbroja','rekawice','buty'].includes(slot)){it.lk=Math.random()<[0.06,0.12,0.3,0.55,0.75,0.85,0.92,1][rar]?5+Math.floor(Math.random()*5):Math.floor(Math.random()*5);if(slot!=='bron'&&it.lk<5&&Math.random()<0.65){const q=Math.floor(Math.random()*16);it.lk=q<8?10+q:18+q}if(slot!=='bron'&&rar>=3&&Math.random()<(rar>=4?0.6:0.3))it.lk=18+Math.floor(Math.random()*7)}
   const bk=Object.keys(BONUS);for(let i=0;i<rar;i++){const k=pick(bk);const v=k==='crit'?rnd(2,5):k==='haste'?rnd(3,8):k==='regen'?rnd(0.4,1.2)*(1+0.1*lvl):rnd(8,16)*(1+0.12*lvl);it[k]=+((it[k]||0)+v).toFixed(1)}
   return it;
 }

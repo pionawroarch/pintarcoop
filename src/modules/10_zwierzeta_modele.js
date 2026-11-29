@@ -1074,7 +1074,7 @@ Object.assign(EDEF,{
   zabnica:HB({n:'Żabnica głębin',hp:130,dmg:20,spd:5.0,aggro:16,rng:2.3,cd:1.5,swim:1,sea:1,sc:1.3}),
   meduza:HB({n:'Upiorna meduza',hp:60,dmg:13,spd:2.6,aggro:10,rng:2.4,cd:1.6,swim:1,sea:1,sc:1.5,stun:1}),
   topielec:HB({n:'Topielec',hp:95,dmg:15,spd:3.8,aggro:16,rng:1.9,cd:1.3,swim:1,bh:2.2}),
-  kraken:HB({n:'Kraken',hp:1500,dmg:30,spd:3.6,aggro:26,rng:3.2,cd:1.8,swim:1,sea:1,sc:2.2,boss:'troll',bodyR:3.0,mins:['zabnica','rekin','meduza']}),
+  kraken:HB({n:'Kraken',hp:2600,dmg:38,spd:3.8,aggro:42,rng:3.2,cd:1.8,swim:1,sea:1,sc:5.6,huge:1,boss:'troll',bodyR:7.2,mins:['zabnica','rekin','meduza']}),
   lewiatan:HB({n:'Lewiatan',hp:3600,dmg:50,spd:4.4,aggro:34,rng:3.4,cd:2.0,swim:1,sea:1,sc:3.2,boss:'matka',huge:1,bodyR:4.6,mins:['rekin','rekin','zabnica']})});
 whenReady(()=>{try{Object.assign(CRS,{zabnica:['hiss','hiss','bite'],meduza:[null,null,'squelch'],topielec:['moan','moan','claw'],kraken:['bearroar','bearroar','slam'],lewiatan:['bearroar','bearroar','bite']});
   Object.assign(GLOWL,{zabnica:[0.6,1,0.92,6,1.2],meduza:[0.85,0.5,1,6,1.1],lewiatan:[0.4,0.95,1,14,1.6],topielec:[0.6,1,0.9,3,0.6]})}catch(e){console.warn(e)}});

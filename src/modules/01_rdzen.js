@@ -38,7 +38,7 @@ function seasonPatch(m,terrain,dec,bld,clo,con,obj){
     bool plastC=sat>=.16&&sat<.4&&val>.6&&hh>15.&&hh<70.,blueC=sat>.22&&hh>180.&&hh<265.&&val>.25,slateC=sat>=.1&&sat<=.22&&hh>190.&&hh<260.&&val>.2,greenC=hh>=70.&&hh<=170.&&sat>.25;
     float aFr=${PC?'vT.x':'0.'},aLong=step(128.,aFr),aF=aFr-128.*aLong,aM=${PC?'vT.y':'0.'};bool cloth=PC&&aM>.5&&aM<1.5,big=aF>=5.;bool stoneC=greyC&&val<.8,plasterG=greyC&&val>=.8;if(aF>8.5&&aF<9.5){stoneC=true;plasterG=false;}
     bool loc=PD||cloth;vec3 pp=(loc?vLp:vWp)*16.;vec3 an=abs(loc?vNl:vNw);float hu=an.x>an.z?pp.z:pp.x,hy=pp.y,m=1.;vec2 tp=pp.xz;
-    float fade=aF>=7.?1.-smoothstep(90.,260.,length(uCam-vWp)):1.-smoothstep(40.,120.,length(uCam-vWp));if(aF>=7.){float ks=aF>=7.5?2.:1.5;hu/=ks;hy/=ks;}
+    float fade=aF>=7.?1.-smoothstep(90.,260.,length(uCam-vWp)):1.-smoothstep(40.,120.,length(uCam-vWp));if(aF>=5.){hu/=2.;hy/=2.;}/* v177: jedna skala cegieł i kamieni dla wszystkich ścian — sąsiednie bryły (mur, filar, gzyms) nie mają już wzorów w różnych rozmiarach nachodzących na siebie */
     float mossA=0.;vec3 mossC=vec3(.35,.4,.2);
     if(uPat>.5&&fade>.01&&(aM<1.5||aM>2.5)){
      if(cloth){vec2 q=(an.y>an.x&&an.y>an.z)?pp.xz:(an.x>an.z?pp.zy:pp.xy);q*=1.5;
@@ -184,19 +184,38 @@ function voxGeo(boxes,jit=.06,tagFn){
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setAttribute('aT',new THREE.Uint8BufferAttribute(aTt,2));if(tagFn)geo.setAttribute('aPart',new THREE.Float32BufferAttribute(prt,1));
   if(!tagFn&&boxes.length<=400){geo.userData.vb=boxes;geo.userData.vj=jit}
-  geo.computeBoundingSphere();geo.computeBoundingBox();return geo;
+  zfixGeo(geo);geo.computeBoundingSphere();geo.computeBoundingBox();return geo;
 }
+
+/* v177: końcowe usuwanie migotania na gotowej siatce — ściany w tej samej płaszczyźnie, zwrócone w tę samą stronę i nachodzące na siebie
+   (np. z różnych brył po scaleniu kilku zestawów) dostają minimalne przesunięcie wzdłuż normalnej (kolejne warstwy po ZFE) */
+const ZFE=0.0035;
+function zfixGeo(geo){try{if(!geo||geo.index||!geo.attributes.position||!geo.attributes.normal)return geo;const P=geo.attributes.position.array,N=geo.attributes.normal.array,n=(P.length/18)|0;if(n<2||P.length%18)return geo;
+  const B=new Map(),F=new Float32Array(n*5),key=new Array(n);
+  for(let f=0;f<n;f++){const o=f*18,nx=N[o],ny=N[o+1],nz=N[o+2];let cx=0,cy=0,cz=0;for(let k=0;k<6;k++){cx+=P[o+k*3];cy+=P[o+k*3+1];cz+=P[o+k*3+2]}cx/=6;cy/=6;cz/=6;const d=nx*cx+ny*cy+nz*cz;
+    let ux,uy,uz;if(Math.abs(ny)>0.9){let ex=P[o+3]-P[o],ez=P[o+5]-P[o+2];if(ex*ex+ez*ez<1e-8){ex=P[o+6]-P[o+3];ez=P[o+8]-P[o+5]}let a=Math.atan2(ez,ex);a=((a%(Math.PI/2))+Math.PI/2)%(Math.PI/2);if(a>Math.PI/2-1e-3)a=0;ux=Math.cos(a);uy=0;uz=Math.sin(a)}else{const l=Math.hypot(nx,nz)||1;ux=-nz/l;uy=0;uz=nx/l}
+    const vx=ny*uz-nz*uy,vy=nz*ux-nx*uz,vz=nx*uy-ny*ux;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(let k=0;k<6;k++){const X=P[o+k*3],Y=P[o+k*3+1],Z=P[o+k*3+2],u=X*ux+Y*uy+Z*uz,v=X*vx+Y*vy+Z*vz;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
+    F[f*5]=d;F[f*5+1]=u0;F[f*5+2]=u1;F[f*5+3]=v0;F[f*5+4]=v1;const k=Math.round(nx*40)+','+Math.round(ny*40)+','+Math.round(nz*40)+'|'+(Math.abs(ny)>0.9?Math.round(Math.atan2(uz,ux)*40):0)+'|'+Math.round(d*200);let L=B.get(k);if(!L){L=[];B.set(k,L)}L.push(f)}
+  let moved=0;const lvl=new Uint8Array(n);
+  for(const L of B.values()){if(L.length<2)continue;const G=new Map(),CS=2;
+    for(const f of L){const d=F[f*5],a0=F[f*5+1],a1=F[f*5+2],b0=F[f*5+3],b1=F[f*5+4];let mx=-1;const x0=Math.floor(a0/CS),x1=Math.floor(a1/CS),y0=Math.floor(b0/CS),y1=Math.floor(b1/CS),big=(x1-x0+1)*(y1-y0+1)>400;const seen=big?null:new Set();
+      const test=g=>{if(Math.abs(F[g*5]-d)>0.0006)return;const ou=Math.min(a1,F[g*5+2])-Math.max(a0,F[g*5+1]),ov=Math.min(b1,F[g*5+4])-Math.max(b0,F[g*5+3]);if(ou>0.01&&ov>0.01&&lvl[g]>mx)mx=lvl[g]};
+      if(big){for(const Q of G.values())for(const g of Q)test(g)}else for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const Q=G.get(x*65537+y);if(Q)for(const g of Q)if(!seen.has(g)){seen.add(g);test(g)}}
+      if(mx>=0){lvl[f]=Math.min(250,mx+1);moved++}
+      if(!big)for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const kk=x*65537+y;let Q=G.get(kk);if(!Q){Q=[];G.set(kk,Q)}Q.push(f)}else{let Q=G.get('b');if(!Q){Q=[];G.set('b',Q)}Q.push(f)}}}
+  if(moved){for(let f=0;f<n;f++){if(!lvl[f])continue;const o=f*18,e=ZFE*Math.min(lvl[f],6);for(let k=0;k<6;k++){P[o+k*3]+=N[o]*e;P[o+k*3+1]+=N[o+1]*e;P[o+k*3+2]+=N[o+2]*e}}geo.attributes.position.needsUpdate=true}
+  geo.userData.zf=moved}catch(e){console.warn('zfix',e)}return geo}
 /* ---------- palettes ---------- */
 const PBASE={wall:'#ece2c6',wallD:'#d8ccae',timber:'#4a2f1d',roofA:'#a8452c',roofB:'#93391f',ridge:'#6a2a1a',stone:'#8e8994',stoneD:'#6f6a73',wood:'#7a5030',woodL:'#8a5c36',
   door:'#4a2f1d',shut:'#3e6a8a',flower:'#d04a6a',style:'timber',cloth:'#c0503a',brick:'#9e4a34',brick2:'#b85c42',chimney:'#8a5040',quoin:'#c9c0b0',cornice:'#f4efe6',found:'#6f6a73'};
 const PAL=[
   {...PBASE},
-  {...PBASE,wall:'#f4f0e6',timber:'#5a3a22',roofA:'#4a4f5c',roofB:'#5a606e',ridge:'#33363e',door:'#3a5a7a',shut:'#3c6a3a',flower:'#e8c040',cloth:'#3a6aa0',brick:'#b05a38',brick2:'#c46a48',stone:'#a39fa8',stoneD:'#77727d'},
+  {...PBASE,wall:'#f4f0e6',timber:'#5a3a22',roofA:'#6a7282',roofB:'#7a8292',ridge:'#4e5462',door:'#3a5a7a',shut:'#3c6a3a',flower:'#e8c040',cloth:'#3a6aa0',brick:'#b05a38',brick2:'#c46a48',stone:'#a39fa8',stoneD:'#77727d'},
   {...PBASE,wall:'#e2c890',timber:'#3a2416',roofA:'#7a4a2c',roofB:'#6a3e24',ridge:'#4a2a18',door:'#6a2a1e',shut:'#8a3b2a',flower:'#c05ac0',cloth:'#d8a43a',brick:'#8a3a2a',brick2:'#a04a36',stone:'#8a8590',stoneD:'#5d5a63'},
   {...PBASE,wall:'#f2e8d8',timber:'#3a2a20',roofA:'#9a3a28',roofB:'#86321f',ridge:'#5a2214',door:'#2f5a3a',shut:'#2f6a4a',flower:'#e05a3a',cloth:'#5a8a3a',brick:'#a24e36',brick2:'#ba6448',stone:'#8a8580',stoneD:'#6a6560'},
   {...PBASE,wall:'#ead6c8',timber:'#3e3a3a',roofA:'#b0502e',roofB:'#9a4426',ridge:'#6a2a18',door:'#5a4a3a',shut:'#5a4a8a',flower:'#f08aa0',cloth:'#8a4a8a',brick:'#c08a5a',brick2:'#d09a6a',stone:'#9a948c',stoneD:'#7a746c'},
 ];
-const THATCH={roofA:'#b8923e',roofB:'#a8823a',ridge:'#7a6028'},SHINGLE={roofA:'#6b4a30',roofB:'#5a3e28',ridge:'#3e2a1a'},SLATE={roofA:'#4a4f5c',roofB:'#5a606e',ridge:'#33363e'};
+const THATCH={roofA:'#b8923e',roofB:'#a8823a',ridge:'#7a6028'},SHINGLE={roofA:'#6b4a30',roofB:'#5a3e28',ridge:'#3e2a1a'},SLATE={roofA:'#6a7282',roofB:'#7a8292',ridge:'#4e5462'}/* v211: jaśniejszy łupek */;
 function palFor(type,v){const P={...PAL[v%5]};
   if(type==='chalupa'){Object.assign(P,v%2?THATCH:SHINGLE);P.style=['log','log','plank','whitelog','plank'][v];P.wall='#f0ebe0';P.wallD='#ddd6c8'}
   if(type==='koszary'||type==='koszary_w'||type==='zbrojownia'||type==='koszary_lucznikow'||type==='mennica'||type==='huta'){Object.assign(P,v%3===1?SHINGLE:SLATE)}
@@ -204,7 +223,7 @@ function palFor(type,v){const P={...PAL[v%5]};
   if(type==='drwalnia'||type==='tartak'||type==='magazyn'){Object.assign(P,v%2?SHINGLE:{})}
   if(type==='dlugi'){if(v<5&&(v===1||v===3))Object.assign(P,THATCH)}
   if(type==='dworek'){Object.assign(P,v%2?SLATE:SHINGLE);P.wall=['#f6f2ea','#f2e2a8','#f6f2ea','#eedcc0','#f4ecd8'][v];P.style='plaster';P.quoin='#e2d8c4'}
-  if(type==='kamienica'&&v<5){P.brick=['#9e4a34','#b0582f','#8a3a2a','#a24e36','#c08a5a'][v];P.brick2=['#b85c42','#c66a3c','#a04a36','#ba6448','#d4a070'][v];P.timber=['#3a2416','#1e1a18','#5a3a22','#2a2620','#3e3a3a'][v];
+  if(type==='kamienica'&&v<5){P.brick=['#b45a40','#b8603a','#a8503a','#b05a40','#c88e5e'][v];P.brick2=['#c86a4e','#ce7446','#bc5e46','#c47052','#d8a676'][v];P.timber=['#4a3020','#3a2e24','#5a3a22','#3e3428','#4a4444'][v];
     Object.assign(P,[{},SLATE,{roofA:'#7a4a2c',roofB:'#6a3e24',ridge:'#4a2a18'},{},{}][v])}
   return P}
 
@@ -540,10 +559,14 @@ function deZ(B,EPS=.037){if(B.__dz)return B;
         const push=e=>{H.push(e);up(H.length-1)},pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;dn(0)}return t};
         for(let i=0;i<n;i++){const q=B[i];if(!(q[3]>0&&q[4]>0&&q[5]>0))continue;push([sg*(sd?q[a]+q[s0]:q[a]),-(q[s1]*q[s2]),i])}
         const W=[];let w0=0,guard=0;
-        while(H.length&&guard++<n*40){const [u,na,i]=pop();while(w0<W.length&&W[w0][0]<u-TOL)w0++;const q=B[i];let mx=null;
-          for(let t=w0;t<W.length;t++){const [u2,j]=W[t];if(u-u2>=TOL)continue;const o=B[j];
-            if(Math.min(q[a1]+q[s1],o[a1]+o[s1])-Math.max(q[a1],o[a1])>OV&&Math.min(q[a2]+q[s2],o[a2]+o[s2])-Math.max(q[a2],o[a2])>OV&&(mx===null||u2>mx))mx=u2}
-          if(mx===null){W.push([u,i]);continue}
+        /* v177: przy wielu bryłach (całe miasto) okno ścian w tej samej płaszczyźnie przeszukujemy przez siatkę — dzięki temu ozdoby całego miasta mogą przejść przez deZ razem (wcześniej dzielono je na kafle i bryły na granicach kafli migotały) */
+        const GRD=n>300?new Map():null,GC=4,cellsOf=q=>{const r=[];const x0=Math.floor(q[a1]/GC),x1=Math.floor((q[a1]+q[s1])/GC),z0=Math.floor(q[a2]/GC),z1=Math.floor((q[a2]+q[s2])/GC);if((x1-x0+1)*(z1-z0+1)>64)return null;for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)r.push(x*100003+z);return r},BIGW=[];
+        while(H.length&&guard++<n*40){const [u,na,i]=pop();const q=B[i];let mx=null;
+          const chk=(u2,j)=>{if(u-u2>=TOL||u2>u+1e-9)return;const o=B[j];if(Math.min(q[a1]+q[s1],o[a1]+o[s1])-Math.max(q[a1],o[a1])>OV&&Math.min(q[a2]+q[s2],o[a2]+o[s2])-Math.max(q[a2],o[a2])>OV&&(mx===null||u2>mx))mx=u2};
+          if(GRD){const cs=cellsOf(q);const seen=new Set();if(cs){for(const c of cs){const L=GRD.get(c);if(!L)continue;let k0=0;while(k0<L.length&&u-L[k0][0]>=TOL)k0++;if(k0)L.splice(0,k0);for(const [u2,j] of L){if(seen.has(j))continue;seen.add(j);chk(u2,j)}}}else{for(const L of GRD.values())for(const [u2,j] of L){if(!seen.has(j)){seen.add(j);chk(u2,j)}}}
+            for(const [u2,j] of BIGW)chk(u2,j)}
+          else{while(w0<W.length&&W[w0][0]<u-TOL)w0++;for(let t=w0;t<W.length;t++){const [u2,j]=W[t];chk(u2,j)}}
+          if(mx===null){if(GRD){const cs=cellsOf(q);if(cs){for(const c of cs){let L=GRD.get(c);if(!L){L=[];GRD.set(c,L)}L.push([u,i])}}else BIGW.push([u,i])}else W.push([u,i]);continue}
           const d=mx+EPS-u;if(sd)q[s0]+=d;else{q[a]-=d;q[s0]+=d}moved++;push([u+d,na,i])}}}
     if(!moved)break}
   B.__dz=1;return B}var GENTYPE='';

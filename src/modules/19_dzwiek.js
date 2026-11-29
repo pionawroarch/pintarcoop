@@ -1,9 +1,10 @@
 // =================== DŹWIĘK I MUZYKA (WebAudio, wszystko syntezowane) ===================
-const AUD={ctx:null,on:false,mus:null,fx:null,rev:null,volM:LS.get('volM',0.55),volF:LS.get('volF',0.8),last:{}};
+const AUD={ctx:null,on:false,mus:null,fx:null,rev:null,volM:LS.get('volM',0.55),volF:LS.get('volF',0.8),volG:LS.get('volG',0.9),volU:LS.get('volU',0.8),last:{}};
+/* v179: krzywa głośności zbliżona do słuchu — drobne ruchy suwaka przy cichych poziomach dają małe zmiany */const vcurve=v=>v<=0.001?0:Math.pow(v,1.7);
 function audInit(){if(AUD.ctx){if(AUD.ctx.state==='suspended')AUD.ctx.resume();return}
   try{const C=new (window.AudioContext||window.webkitAudioContext)();AUD.ctx=C;const comp=C.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;comp.connect(C.destination);
-    AUD.master=C.createGain();AUD.master.gain.value=0.9;AUD.master.connect(comp);
-    AUD.mus=C.createGain();AUD.mus.gain.value=AUD.volM*0.5;AUD.mus.connect(AUD.master);AUD.fx=C.createGain();AUD.fx.gain.value=AUD.volF;AUD.fx.connect(AUD.master);AUD.amb=C.createGain();AUD.amb.gain.value=SET_G.amb;AUD.amb.connect(AUD.master);
+    AUD.master=C.createGain();AUD.master.gain.value=vcurve(AUD.volG)*1.0;AUD.master.connect(comp);
+    AUD.mus=C.createGain();AUD.mus.gain.value=vcurve(AUD.volM)*0.6;AUD.mus.connect(AUD.master);AUD.fx=C.createGain();AUD.fx.gain.value=vcurve(AUD.volF);AUD.fx.connect(AUD.master);AUD.ui=C.createGain();AUD.ui.gain.value=vcurve(AUD.volU);AUD.ui.connect(AUD.master);AUD.amb=C.createGain();AUD.amb.gain.value=vcurve(SET_G.amb);AUD.amb.connect(AUD.master);
     // pogłos: splot z wygenerowaną odpowiedzią impulsową (sala z kamienia)
     const len=C.sampleRate*2.6,ir=C.createBuffer(2,len,C.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)*(i<C.sampleRate*0.012?0.3:1)}
     AUD.rev=C.createConvolver();AUD.rev.buffer=ir;AUD.revG=C.createGain();AUD.revG.gain.value=0.32;AUD.rev.connect(AUD.revG);AUD.revG.connect(AUD.master);
@@ -16,9 +17,10 @@ function env(g,t,a,d,peak,sus){g.gain.setValueAtTime(0.0001,t);g.gain.exponentia
 function nz(t,dur,f0,f1,q,vol,type,dest){const C=AUD.ctx,s=C.createBufferSource();s.buffer=AUD.noise;s.loop=true;const fl=C.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);fl.Q.value=q||1;const g=C.createGain();env(g,t,0.004,dur,vol);s.connect(fl);fl.connect(g);g.connect(dest||AUD.cur||AUD.fx);s.start(t,Math.random());s.stop(t+dur+0.05)}
 function tn(t,dur,f0,f1,type,vol,dest,a){const C=AUD.ctx,o=C.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=C.createGain();env(g,t,a||0.005,dur,vol);o.connect(g);g.connect(dest||AUD.cur||AUD.fx);o.start(t);o.stop(t+dur+0.05)}
 const AMBN={chirp:1,cricket:1,frog:1,wind:1,wave:1,owl:1,pecker:1,stream:1,crowd:1,bell:1,leaves:1,gull:1,wolfd:1,crow:1};
+const UIN={coin:1,lvl:1,open:1,click:1,recruit:1,bell:0,tame:1};/* v179: osobny suwak dla dźwięków interfejsu */
 const SFXGAP={step:0.12,eblade:0.05,eblunt:0.05,hit:0.04,crit:0.05,hurt:0.15,swing:0.06,coin:0.05};
 function sfx(n,vol){if(!AUD.on)return;const C=AUD.ctx,t=C.currentTime,k=vol??1,r=0.92+Math.random()*0.16;if(AUD.last[n]&&t-AUD.last[n]<(SFXGAP[n]||0.03))return;AUD.last[n]=t;
-  AUD.cur=AMBN[n]?AUD.amb:null;
+  AUD.cur=AMBN[n]?AUD.amb:UIN[n]&&AUD.ui?AUD.ui:null;
   switch(n){
     case 'clang':tn(t,0.45,1800*r,1720,'square',0.04*k);tn(t,0.55,2650*r,2580,'triangle',0.07*k);nz(t,0.07,5200,2200,1.2,0.25*k);break;
     case 'thud':tn(t,0.2,95*r,40,'sine',0.6*k);nz(t,0.12,700,150,0.7,0.3*k,'lowpass');break;
@@ -122,11 +124,22 @@ function makeMotif(song,sec){const R=mrng,RH=[[1,0.5,0.5,1,1],[0.5,0.5,1,0.5,0.5
   for(const d of rh){deg+=Math.floor(R()*5)-2;if(R()<0.2)deg+=R()<0.5?3:-3;deg=Math.max(-2,Math.min(9,deg));notes.push([d,deg+up,R()<0.12])}return notes}
 function midiHz(n){return 440*Math.pow(2,(n-69)/12)}
 function degNote(song,deg,oct){const m=song.mode,L=m.length,o=Math.floor(deg/L),d=((deg%L)+L)%L;return song.root+12*(oct+o)+m[d]}
+/* v179: lutnia i harfa ze szarpanej struny (algorytm Karplusa-Stronga) — brzmią jak prawdziwe struny zamiast syntezatora */
+const KSB=new Map();function ksBuf(f,harp){const C=AUD.ctx,sr=C.sampleRate,k=Math.round(f*2)/2+(harp?'h':'l');if(KSB.has(k))return KSB.get(k);if(KSB.size>160)KSB.clear();
+  const dur=harp?2.6:1.7,len=Math.floor(sr*dur),b=C.createBuffer(1,len,sr),y=b.getChannelData(0),N=Math.max(2,Math.round(sr/f)),dec=harp?0.9985:0.9962,br=harp?0.5:0.62;
+  let prev=0;for(let i=0;i<N;i++){const w=Math.random()*2-1;prev=prev*(1-br)+w*br;y[i]=prev*(0.6+0.4*Math.sin(Math.PI*i/N))}
+  for(let i=N;i<len;i++){y[i]=dec*0.5*(y[i-N]+y[i-N+1>=i?i-N:i-N+1]);}
+  let mx=0;for(let i=0;i<len;i++)mx=Math.max(mx,Math.abs(y[i]));if(mx>0)for(let i=0;i<len;i++)y[i]/=mx;KSB.set(k,b);return b}
 var playInst=function(name,t,f,dur,vol){const C=AUD.ctx,out=AUD.mus,rv=AUD.rev;
+  if((name==='lutnia'||name==='harfa')&&f>40&&f<2400){try{const harp=name==='harfa',src=C.createBufferSource(),fl=C.createBiquadFilter(),g=C.createGain(),bd=C.createBiquadFilter();src.buffer=ksBuf(f,harp);
+    fl.type='lowpass';fl.frequency.value=harp?5200:3400;bd.type='peaking';bd.frequency.value=harp?900:420;bd.Q.value=1.1;bd.gain.value=harp?2:5;/* pudło rezonansowe */
+    const d=Math.min(src.buffer.duration,harp?Math.max(1.4,dur*2.2):Math.max(0.5,dur*1.3));g.gain.setValueAtTime(vol*(harp?0.42:0.46),t);g.gain.setTargetAtTime(0.0001,t+d*0.75,0.08);
+    src.connect(fl);fl.connect(bd);bd.connect(g);g.connect(out);g.connect(rv);src.start(t);src.stop(t+d+0.3);return}catch(_){}}
   if(name==='lutnia'||name==='harfa'){const o=C.createOscillator(),o2=C.createOscillator(),fl=C.createBiquadFilter(),g=C.createGain();o.type=name==='lutnia'?'sawtooth':'triangle';o2.type='triangle';o.frequency.value=f;o2.frequency.value=f*2.003;
     fl.type='lowpass';fl.frequency.setValueAtTime(name==='lutnia'?3200:4200,t);fl.frequency.exponentialRampToValueAtTime(name==='lutnia'?500:900,t+Math.min(1.4,dur*1.4));fl.Q.value=name==='lutnia'?2:0.7;
     const d=name==='harfa'?Math.max(1.2,dur*2):Math.max(0.6,dur*1.2);env(g,t,0.003,d,vol*(name==='lutnia'?0.5:0.6));const g2=C.createGain();g2.gain.value=0.25;o.connect(fl);o2.connect(g2);g2.connect(fl);fl.connect(g);g.connect(out);g.connect(rv);o.start(t);o2.start(t);o.stop(t+d+0.1);o2.stop(t+d+0.1)}
-  else if(name==='flet'||name==='skrzypki'){const o=C.createOscillator(),lfo=C.createOscillator(),lg=C.createGain(),g=C.createGain(),fl=C.createBiquadFilter();o.type=name==='flet'?'sine':'sawtooth';o.frequency.value=f;lfo.frequency.value=5+Math.random();lg.gain.value=f*(name==='flet'?0.006:0.009);lfo.connect(lg);lg.connect(o.frequency);
+  else if(name==='flet'||name==='skrzypki'){const o=C.createOscillator(),lfo=C.createOscillator(),lg=C.createGain(),g=C.createGain(),fl=C.createBiquadFilter();o.type=name==='flet'?'sine':'sawtooth';o.frequency.value=f;lfo.frequency.value=4.6+Math.random()*0.8;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*(name==='flet'?0.007:0.009),t+Math.min(0.35,dur*0.6));lfo.connect(lg);lg.connect(o.frequency);
+    if(name==='flet'){/* v179: drugi alikwot i oddech przez całą nutę — cieplejszy, drewniany flet */const o2=C.createOscillator(),g2=C.createGain();o2.type='sine';o2.frequency.value=f*2;lg.connect(o2.frequency);g2.gain.value=0.16;o2.connect(g2);g2.connect(fl);o2.start(t);o2.stop(t+dur+0.25);nz(t,dur+0.1,f*1.8,f*1.6,2.5,vol*0.012,'bandpass',out)}
     fl.type=name==='flet'?'lowpass':'bandpass';fl.frequency.value=name==='flet'?2600:f*2.2;fl.Q.value=name==='flet'?0.5:0.9;
     const a=name==='flet'?0.06:0.09;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol*(name==='flet'?0.32:0.22),t+a);g.gain.setValueAtTime(vol*(name==='flet'?0.28:0.2),t+Math.max(a,dur*0.8));g.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.18);
     o.connect(fl);fl.connect(g);g.connect(out);g.connect(rv);o.start(t);lfo.start(t);o.stop(t+dur+0.25);lfo.stop(t+dur+0.25);
@@ -134,7 +147,7 @@ var playInst=function(name,t,f,dur,vol){const C=AUD.ctx,out=AUD.mus,rv=AUD.rev;
   else if(name==='dzwon'){for(const [m,v,d] of [[1,0.3,2.5],[2.76,0.12,1.4],[5.4,0.06,0.8]])tn(t,d,f*m,0,'sine',vol*v,rv,0.002);tn(t,1.5,f,0,'sine',vol*0.15,out,0.002)}
   else if(name==='bas'){const o=C.createOscillator(),g=C.createGain(),fl=C.createBiquadFilter();o.type='triangle';o.frequency.value=f;fl.type='lowpass';fl.frequency.value=600;env(g,t,0.01,dur,vol*0.45);o.connect(fl);fl.connect(g);g.connect(out);o.start(t);o.stop(t+dur+0.1)}
   else if(name==='dron'){for(const det of [-4,4]){const o=C.createOscillator(),g=C.createGain(),fl=C.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;o.detune.value=det;fl.type='lowpass';fl.frequency.value=380;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol*0.07,t+dur*0.3);g.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.4);o.connect(fl);fl.connect(g);g.connect(out);g.connect(rv);o.start(t);o.stop(t+dur+0.5)}}
-  else if(name==='beben'){tn(t,0.35,f||110,45,'sine',vol*0.55,out,0.002);nz(t,0.06,900,300,1,vol*0.08,'lowpass',out)}
+  else if(name==='beben'){tn(t,0.45,(f||110)*0.85,40,'sine',vol*0.6,out,0.002);tn(t,0.12,(f||110)*1.6,90,'triangle',vol*0.12,out,0.001);nz(t,0.09,1400,250,0.8,vol*0.09,'lowpass',out);nz(t,0.18,320,120,1.2,vol*0.05,'bandpass',rv)}
   else if(name==='tamburyn'){nz(t,0.09,9000,6000,1.5,vol*0.07,'highpass',out)}}
 /*MUSIC2*/
 
@@ -155,11 +168,12 @@ function musicTick(){if(!AUD.on||AUD.volM<=0.001)return;const C=AUD.ctx;
           if(mrng()<0.12&&d>=1)playInst(lead,tt+d*spb*0.5,midiHz(degNote(s,dg+1,1)),d*spb*0.4,0.5)}tt+=d*spb;dsum+=d}}
     MUS.next+=4*spb;MUS.bar++;s.secBar++;if(s.secBar>=8){s.secBar=0;s.sec++;if(s.sec===3)s.root+=mrng()<0.5?2:-2;if(s.sec>=s.form.length)s.done=true}}}
 $('quitgame').onclick=()=>{try{saveInv();saveW()}catch(_){}try{if(NET.tr)NET.tr.send({t:'fx',from:NET.id,k:'toast',txt:(S.name||'Gracz')+' wyszedł z gry',col:'#d2c29e'})}catch(_){}
-  setTimeout(()=>{try{window.close()}catch(_){}setTimeout(()=>{document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#140c06;color:#f2e6cc;font:18px Poppins,sans-serif;gap:10px"><b style="font-size:26px">Gra zapisana</b><span>Możesz zamknąć tę kartę lub okno.</span><button onclick="location.reload()" style="margin-top:10px;padding:8px 18px">Wróć do gry</button></div>'},300)},150)};
+  window.__noSave=true;try{saveAllNow()}catch(_){}setTimeout(()=>{try{if(window.coopDesktop&&window.coopDesktop.quit){window.coopDesktop.quit();return}}catch(_){}try{window.close()}catch(_){}setTimeout(()=>{document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#140c06;color:#f2e6cc;font:18px Poppins,sans-serif;gap:10px"><b style="font-size:26px">Gra zapisana</b><span>Możesz zamknąć tę kartę lub okno.</span><button onclick="location.reload()" style="margin-top:10px;padding:8px 18px">Wróć do gry</button></div>'},300)},150)};
 {const ap=()=>{renderer.domElement.style.filter=(SET_G.bright!==1||(SET_G.sat??1)!==1)?`brightness(${SET_G.bright}) saturate(${SET_G.sat??1})`:''};ap();
   const bind=(id,k,num,cb)=>{const el=$(id);if(!el)return;if(el.type==='checkbox')el.checked=!!SET_G[k];else el.value=SET_G[k]??1;el.oninput=el.onchange=()=>{SET_G[k]=el.type==='checkbox'?el.checked:+el.value;saveSetG();cb&&cb()}};
-  bind('vola','amb',1,()=>{if(AUD.amb)AUD.amb.gain.value=SET_G.amb});bind('gpfx','pfx');bind('gfps','fps');bind('gfog','fog');bind('gblood','blood');bind('gshake','shake');bind('gnums','nums');
+  bind('vola','amb',1,()=>{if(AUD.amb)AUD.amb.gain.value=vcurve(SET_G.amb);$('volav')&&($('volav').textContent=Math.round(SET_G.amb*100))});$('volav')&&($('volav').textContent=Math.round((SET_G.amb??1)*100));bind('gpfx','pfx');bind('gfps','fps');bind('gfog','fog');bind('gblood','blood');bind('gshake','shake');bind('gnums','nums');
   bind('gbr','bright',1,()=>{$('gbrv').textContent=Math.round(SET_G.bright*100);ap()});bind('gsat','sat',1,()=>{$('gsatv').textContent=Math.round(SET_G.sat*100);ap()});$('gbrv').textContent=Math.round(SET_G.bright*100);$('gsatv').textContent=Math.round((SET_G.sat??1)*100)}
-$('volm').value=AUD.volM;$('volf').value=AUD.volF;$('volm').oninput=e=>{AUD.volM=+e.target.value;LS.set('volM',AUD.volM);if(AUD.mus)AUD.mus.gain.value=AUD.volM*0.5};$('volf').oninput=e=>{AUD.volF=+e.target.value;LS.set('volF',AUD.volF);if(AUD.fx)AUD.fx.gain.value=AUD.volF};
+{const sl=(id,key,node,mul)=>{const el=$(id),lab=$(id+'v');if(!el)return;el.value=AUD[key];const show=()=>{if(lab)lab.textContent=Math.round(AUD[key]*100)};show();el.oninput=()=>{AUD[key]=+el.value;LS.set(key,AUD[key]);show();const n=AUD[node];if(n&&AUD.ctx)n.gain.setTargetAtTime(vcurve(AUD[key])*mul,AUD.ctx.currentTime,0.03);if(key==='volF'||key==='volU')try{sfx(key==='volU'?'click':'coin',0.8)}catch(_){}}};
+  sl('volg','volG','master',1);sl('volm','volM','mus',0.6);sl('volf','volF','fx',1);sl('volu','volU','ui',1)}
 let musT=0;function audioTick(dt){if(!AUD.on)return;musT+=dt;if(musT>2){musT=0;MUS.wantMood=musicMood()}musicTick()}
 

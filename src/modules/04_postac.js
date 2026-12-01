@@ -1089,11 +1089,12 @@ function updateCamera(dt){
   lighting(t.x,t.y,t.z);
   if(SPC){if(SPC.kind==='interior'){const dl=Math.max(0,Math.min(1,(Math.min(hour-5.5,19.5-hour))/1.5));sun.intensity*=0.12;hemi.intensity=SPC.func==='zamek'?0.3+0.22*dl:0.2+0.08*dl}else if(SPC.kind==='arena'){sun.intensity=Math.min(0.9,Math.max(0.3,sun.intensity*0.85));hemi.intensity=Math.min(0.85,Math.max(0.5,hemi.intensity*1.05))}else{sun.intensity=0.03;hemi.intensity=0.07}}
   try{CLOUDS.tick(performance.now()/1000,camera.position.x,camera.position.z,1-Math.min(1,Math.max(0,(SKYC.b-0.06)/0.84)))}catch(e){}
-  const far=S.rd*C*0.95*SET_G.fog,near=far*0.42; scene.fog.near=under?2:near; scene.fog.far=under?28:far; scene.fog.color.copy(under?UWC:SKYC);if(SPC&&SPC.kind==='arena'){scene.fog.near=60;scene.fog.far=160;scene.fog.color.copy(SKYC).lerp(_arenaSky,0.35)}else if(SPC&&SPC.kind!=='interior'){scene.fog.near=6;scene.fog.far=46;scene.fog.color.setHex(0x07060a)}else if(SPC){scene.fog.near=20;scene.fog.far=90;scene.fog.color.setHex(0x1a140e)} scene.background=scene.fog.color;
+  const far=S.rd*C*0.95*SET_G.fog,near=far*0.42; scene.fog.near=under?2:near; scene.fog.far=under?28:far; scene.fog.color.copy(under?UWC:SKYC);if(SPC&&SPC.kind==='arena'){scene.fog.near=60;scene.fog.far=160;scene.fog.color.copy(SKYC).lerp(_arenaSky,0.35)}else if(SPC&&SPC.kind!=='interior'){scene.fog.near=10;scene.fog.far=62;scene.fog.color.setHex(0x07060a)}else if(SPC){scene.fog.near=20;scene.fog.far=90;scene.fog.color.setHex(0x1a140e)} scene.background=scene.fog.color;
   {const wi=WX.k==='mgla'?WX.i:WX.k!=='jasno'?WX.i*0.5:0;if(!under&&!SPC&&wi>0){scene.fog.far=Math.max(55,far*(1-0.7*wi));scene.fog.near=Math.min(scene.fog.near,scene.fog.far*0.15)}}
   {const mi=(window.BFX&&BFX.mist)||0;if(!under&&!SPC&&mi>0.01){scene.fog.far=scene.fog.far+(Math.min(scene.fog.far,34)-scene.fog.far)*mi;scene.fog.near=Math.min(scene.fog.near,scene.fog.far*0.08);scene.fog.color.lerp(new THREE.Color(0.62,0.66,0.62),mi*0.6)}}
   /* v123: wysoko nad ziemią (lotnia, wieże, góry) mgła nie zasłania całkowicie terenu pod graczem */if(!under&&!SPC){const gh=colAt(camera.position.x,camera.position.z),wl=Math.max(gh==null?WATER:gh,WATER),alt=camera.position.y-wl;if(alt>8){const need=Math.min(far,alt*1.7+45);if(scene.fog.far<need){scene.fog.far=need;scene.fog.near=Math.min(scene.fog.near,need*0.35)}}}
-  if(Math.abs(camera.far-(far+200))>1||camera.fov!==S.fov){camera.far=far+200;camera.fov=S.fov;camera.updateProjectionMatrix()}
+  /* v217: w lochu/jaskini/wnętrzu nie rysujemy świata pod spodem (był liczony mimo mgły) */const wantFar=SPC&&SPC.kind!=='arena'?(SPC.kind==='interior'?scene.fog.far+30:scene.fog.far+24):far+200;
+  if(Math.abs(camera.far-wantFar)>1||camera.fov!==S.fov){camera.far=wantFar;camera.fov=S.fov;camera.updateProjectionMatrix()}
 }
 
 // ---------- sterowanie ----------

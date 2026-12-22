@@ -209,7 +209,7 @@ input,select{font:16px "Alegreya Sans",sans-serif;background:rgba(15,9,4,.55);bo
 .ebar span{font:700 13px "Alegreya Sans",sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000}.ebar i{height:7px;border:1px solid rgba(0,0,0,.7)}
 .num{font-family:Cinzel,serif;font-size:22px}
 #bossname{font-family:Cinzel,serif;font-size:18px}#bossw{border:1px solid #8a6a3a;box-shadow:0 0 0 2px rgba(201,162,74,.45)}
-#loading{background:radial-gradient(ellipse at center,#3e2b1b,#130b05)}#loading h1{font-size:34px}
+#loading{background:radial-gradient(ellipse at center,#3e2b1b,#130b05);z-index:90}#loading h1{font-size:34px}
 #cross{width:24px;height:24px;margin:-12px 0 0 -12px}
 #cross::before{left:11px;top:2px;width:2px;height:20px;border:0;border-radius:0;background:rgba(255,246,222,.95);box-shadow:0 0 0 1px rgba(0,0,0,.55)}
 #cross::after{left:2px;top:11px;width:20px;height:2px;border-radius:0;background:rgba(255,246,222,.95);box-shadow:0 0 0 1px rgba(0,0,0,.55)}
@@ -532,6 +532,9 @@ input,select{border-radius:0!important;border:none!important;background:#1a120b!
 .slot.r5::after,.slot.r6::after,.slot.r7::after{content:"";position:absolute;left:3px;top:3px;width:6px;height:6px;transform:rotate(45deg)}
 .slot.r5::after{background:#ff4a6a}.slot.r6::after{background:#36e8d0}.slot.r7::after{background:#fff27a}
 .crow.r5{box-shadow:inset 3px 0 0 #ff4a6a}.crow.r6{box-shadow:inset 3px 0 0 #36e8d0}.crow.r7{box-shadow:inset 3px 0 0 #fff27a}
+
+/* v346: pasek zdrowia/wytrzymałości/many/PD nie wchodzi pod przyciski umiejętności na węższych ekranach (1366 px) */#hpcol{min-width:0}#hpcol>#hpw,#hpcol>#stw,#hpcol>#mnw,#hpcol>#xpw,#hpcol>div{max-width:100%}
+@media (max-width:1280px){#bar{transform:translateX(-50%) scale(.86);transform-origin:50% 100%}}@media (max-width:1100px){#bar{transform:translateX(-50%) scale(.74)}}@media (max-width:900px){#bar{transform:translateX(-50%) scale(.62)}}
 </style>
 </head>
 <body>
@@ -604,7 +607,7 @@ input,select{border-radius:0!important;border:none!important;background:#1a120b!
     <button id="gmquit" class="gquit"><span class="gi">⏻</span>Wyjdź z gry</button>
     <div class="gconf" id="gmconf"><button id="gmyes" class="gquit">Zapisz i wyjdź</button><button id="gmno">Anuluj</button></div>
   </div>
-  <p class="gfoot" id="gmfoot">v345</p>
+  <p class="gfoot" id="gmfoot">v346</p>
 </div></div>
 <div id="menu" hidden><div class="card pane">
   <h1>Ustawienia</h1><p class="sub">Grafika, dźwięk, świat, postać i gra wieloosobowa</p>
@@ -1104,7 +1107,7 @@ function build(cx,cz,lod,sx,sz,dig){
     for(let d=0;d<4;d++){
       const nx=lx+D[d][0]*s, nz=lz+D[d][1]*s;
       const border=nx<0||nz<0||nx>=C||nz>=C;
-      const nh=hAt(nx,nz);
+      const nh0=hAt(nx,nz),nh=nh0===undefined||nh0!==nh0?h:nh0;/* v346: dalekie chunki (lod 8) sięgały poza zapas danych sąsiada — NaN w wysokości, chunk znikał z widoku */
       let bot;
       if(border) bot=Math.max(0,Math.min(nh,h)-(s>1?10:0)); else bot=nh;
       if(bot>=h)continue;
@@ -3816,7 +3819,7 @@ function ikTick(){for(const g of BOWSET){const u=g.userData;if(!u||!u.bowIK){if(
 function setWeapon(g,base,rar,vr,lk,sd){
   if(base&&!vr&&WEAPV[base]){const d=WEAPV[base].find(v=>v[2]===1&&v[3]===1)||WEAPV[base][0];vr=d[0]}
   const u=g.userData;const wk=base+rar+(vr||'')+(lk||0)+'.'+(sd||0);if(u.wkey===wk)return;u.wkey=wk;
-  for(const k of ['wm','wm2','bow','quiver','nock']){if(u[k]){u[k].parent&&u[k].parent.remove(u[k]);u[k]=null}}u.two=false;
+  for(const k of ['wm','wm2','bow','quiver','nock']){if(u[k]){u[k].parent&&u[k].parent.remove(u[k]);try{u[k].traverse(q=>{const g=q.geometry;if(g&&g.dispose&&!(g.userData&&(g.userData.bxc||g.userData.keep))&&!(q.userData&&q.userData.keep))g.dispose()})}catch(_){}u[k]=null}}u.two=false;
   if(!base)return;
   if(base==='luk'){u.bow=bowGroup(rar,vr,lk,sd);u.le.add(u.bow);
     u.quiver=new THREE.Mesh(boxes([[0.12, 0.36, -0.26, 0.24, 0.74, 0.2, '#7a4e2c'], [0.12, 0.36, -0.37, 0.2, 0.68, 0.02, '#5e3a20'], [0.12, 0.03, -0.26, 0.27, 0.07, 0.23, '#3e2716'], [0.12, 0.7, -0.26, 0.27, 0.07, 0.23, '#3e2716'], [0.12, 0.36, -0.26, 0.27, 0.05, 0.23, '#c9a24a'], [0.24, 0.36, -0.26, 0.02, 0.4, 0.1, '#a5432f'], [0.06, 0.82, -0.21, 0.025, 0.18, 0.025, '#8a6a44'], [0.06, 0.9299999999999999, -0.21, 0.02, 0.09, 0.08, '#e04a3a'], [0.15, 0.84, -0.2, 0.025, 0.22, 0.025, '#8a6a44'], [0.15, 0.97, -0.2, 0.02, 0.09, 0.08, '#f2efe6'], [0.09, 0.86, -0.3, 0.025, 0.26, 0.025, '#8a6a44'], [0.09, 1.01, -0.3, 0.02, 0.09, 0.08, '#4a8ad8'], [0.17, 0.82, -0.31, 0.025, 0.18, 0.025, '#8a6a44'], [0.17, 0.9299999999999999, -0.31, 0.02, 0.09, 0.08, '#f2efe6'], [0.12, 0.84, -0.25, 0.025, 0.22, 0.025, '#8a6a44'], [0.12, 0.97, -0.25, 0.02, 0.09, 0.08, '#e0b03a'], [0.05, 0.86, -0.32, 0.025, 0.26, 0.025, '#8a6a44'], [0.05, 1.01, -0.32, 0.02, 0.09, 0.08, '#e04a3a']]),decoMat);
@@ -3867,7 +3870,7 @@ const kName=k=>k?KTITLE[k.race]+' '+k.name:'';
 function kwarp(x,z){return[x+160*Math.sin(z/510)+90*Math.sin(z/170+1.3),z+160*Math.sin(x/530+0.7)+90*Math.sin(x/190+2.1)]}
 function kingRequest(cells){const need=cells.filter(c=>!kingReq.has(c[0]+','+c[1]));if(!need.length)return;for(const c of need)kingReq.add(c[0]+','+c[1]);const w=workers[0];w.busy++;w.postMessage({type:'kingdoms',seed:S.seed,cells:need,id:reqId++})}
 function kingdomAtM(x,z,noReq){if(S.gen!==2)return null;const [wx,wz]=kwarp(x,z),gx=Math.floor(wx/KR),gz=Math.floor(wz/KR);let best=null,bd=1e18;const miss=[];for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const k=KING.get((gx+dx)+','+(gz+dz));if(!k){miss.push([gx+dx,gz+dz]);continue}const dd=(k.x-wx)**2+(k.z-wz)**2;if(dd<bd){bd=dd;best=k}}if(miss.length){if(!noReq)kingRequest(miss);return null}return best}
-let kherbT=0;function kherbShow(k){const el=document.getElementById('kherb');if(!el)return;try{herbDraw(el.querySelector('canvas'),kHerb(k))}catch(e){}el.querySelector('b').textContent=kName(k);el.querySelector('b').style.color=KCOL[k.race];el.classList.add('on');clearTimeout(kherbT);kherbT=setTimeout(()=>el.classList.remove('on'),6500)}
+let kherbT=0;function kherbShow(k){const el=document.getElementById('kherb');if(!el)return;/* v346: herb królestwa nie nachodzi na ekran ładowania — pokaże się po wejściu do świata */{const ld=document.getElementById('loading');if(ld&&!ld.hidden){setTimeout(()=>kherbShow(k),700);return}}try{herbDraw(el.querySelector('canvas'),kHerb(k))}catch(e){}el.querySelector('b').textContent=kName(k);el.querySelector('b').style.color=KCOL[k.race];el.classList.add('on');clearTimeout(kherbT);kherbT=setTimeout(()=>el.classList.remove('on'),6500)}
 function kingTick(){if(S.gen!==2){kingCur=null;return}const k=kingdomAtM(player.p.x,player.p.z);if(k&&(!kingCur||kingCur.id!==k.id)){if(kingCur)toast('Wkraczasz: '+kName(k),KCOL[k.race]);else toast(kName(k),KCOL[k.race]);kingCur=k;kherbShow(k)}}
 
 const MAPH=new Map(),MAPT=new Map(); // odkryte chunki: wysokości 16x16 i drzewa do mapy 3D
@@ -4372,7 +4375,7 @@ function meCone(ctx,big){const L=big?60:36,g=ctx.createRadialGradient(0,0,2,0,0,
 function meLabel(ctx,x,y,big){ctx.save();ctx.font='bold '+(big?14:11)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(0,0,0,.85)';const ty=y+(big?32:24);ctx.strokeText('TY',x,ty);ctx.fillStyle='#ffe27a';ctx.fillText('TY',x,ty);ctx.restore()}
 /* v303: przybliżenie minimapy kółkiem myszy */let MMZ=Math.max(0.4,Math.min(1,+(localStorage.getItem('coop1.mmz')||1)));
 function miniDraw(){const W=mm.width,H=mm.height;if(!$('mapwrap').hidden||MAP3D.fail||!map3dInit()){if($('mapwrap').hidden||MAP3D.fail)drawMap(mx,W,H,1.6/MMZ);return}
-  try{const M=MAP3D,mi=M.mini;mapQTick();if(!mi.grp||Math.hypot(player.p.x-mi.bx,player.p.z-mi.bz)>MINIR*0.5||performance.now()-mi.bt>(mi.bt===0?0:20000))map3dBuild(W,H,true);
+  try{const M=MAP3D,mi=M.mini;mapQTick();{const far=!mi.grp||Math.hypot(player.p.x-mi.bx,player.p.z-mi.bz)>MINIR*0.5;/* v346: po starcie i po teleporcie teren doczytuje się dopiero chwilę po pierwszym zbudowaniu minimapy — kilka szybkich odświeżeń zamiast 20 s niebieskiej (pustej) minimapy */if(far||performance.now()-mi.bt>(mi.bt===0?0:(mi.fu>0?2500:20000))){if(far)mi.fu=4;else if(mi.fu>0)mi.fu--;map3dBuild(W,H,true)}}
     const pr=M.r.getPixelRatio();if(M.cv.width!==Math.round(W*pr)||M.cv.height!==Math.round(H*pr))M.r.setSize(W,H,false);
     const sc=W/2/(MINIR*MMZ),cam=M.miniCam,hw=W/2/sc,hh=H/2/sc;cam.left=-hw;cam.right=hw;cam.top=hh;cam.bottom=-hh;cam.updateProjectionMatrix();const ty=player.p.y;cam.position.set(player.p.x+700,ty+780,player.p.z+700);cam.lookAt(player.p.x,ty,player.p.z);cam.updateMatrixWorld();
     M.miniScene.background=new THREE.Color(0x15110c);M.r.render(M.miniScene,cam);
@@ -8000,7 +8003,7 @@ function armorExtra(u,mt,M,M2,c,bw,add,gl){const hard=mt==='plyt'||mt==='krasn'|
   for(const l of [u.ll,u.rl]){if(!l)continue;if(hard)add(l,[[0,-0.17,0.005,0.25,0.22,0.27,M],[0,-0.06,0.005,0.255,0.03,0.275,D],[0,-0.33,0.13,0.17,0.1,0.06,HI],[0,-0.33,0.155,0.07,0.05,0.02,M2,0]]);
     else if(mt==='kolcz')add(l,[[0,-0.1,0,0.252,0.14,0.268,M2]]);else if(mt==='skora')add(l,[[0,-0.12,0.13,0.18,0.18,0.03,M],[0,-0.12,0.147,0.03,0.16,0.006,'#3a2414',0]]);else if(mt==='elf')add(l,[[0,-0.1,0.13,0.2,0.16,0.025,M],[0,-0.03,0.14,0.21,0.03,0.02,'#d9b23a',0]])}}
 function applyGear(g,eq){CURM=null;const u=g.userData;const sig=gearSig(eq)+'|'+(u.herb?herbStr(u.herb):'');if(u.gsig===sig)return;u.gsig=sig;if(u.acape){if(u.cape===u.acape)u.cape=null;u.acape=null}{const shb=!!(eq.tarcza&&eq.tarcza.bk);u.noCape=shb;if(u.cape)u.cape.visible=!shb}
-  for(const m of (u.gear||[]))m.parent&&m.parent.remove(m);u.gear=[];const add=(parent,list,mat)=>{if(parent===u.head){list=noNasal(list);if(!list.length)return null}const m=new THREE.Mesh(rboxes(list),mat||CURM||decoMat);{const q=parent.userData&&parent.userData.prs;if(q)m.scale.set(q[0],q[1],q[2])}m.castShadow=true;parent.add(m);u.gear.push(m);return m};
+  for(const m of (u.gear||[])){m.parent&&m.parent.remove(m);/* v346: stare siatki ekwipunku zwalniane z karty graficznej — każda zmiana przedmiotu (także u drugiego gracza w co-op) zostawiała ~50 geometrii */try{m.traverse(q=>{const g=q.geometry;if(g&&g.dispose&&!(g.userData&&(g.userData.bxc||g.userData.keep))&&!(q.userData&&q.userData.keep))g.dispose();if(q.userData&&q.userData.ownMat&&q.material&&q.material.dispose)q.material.dispose()})}catch(_){}}u.gear=[];const add=(parent,list,mat)=>{if(parent===u.head){list=noNasal(list);if(!list.length)return null}const m=new THREE.Mesh(rboxes(list),mat||CURM||decoMat);{const q=parent.userData&&parent.userData.prs;if(q)m.scale.set(q[0],q[1],q[2])}m.castShadow=true;parent.add(m);u.gear.push(m);return m};
   const bw=u.look&&u.look.build?1.12:1;
   if(u.head&&u.head.userData.hairM)u.head.userData.hairM.visible=!eq.helm;if(u.head&&u.head.userData.hairCapM)u.head.userData.hairCapM.visible=!!eq.helm;if(u.head&&u.head.userData.beardM){const bm=u.head.userData.beardM;if(eq.helm){const cl=eq.helm.mat==='plyt'||eq.helm.mat==='krasn'||eq.helm.mat==='smok'||eq.helm.lk===3||eq.helm.lk===10||eq.helm.lk===12||eq.helm.lk===13||eq.helm.lk===14||eq.helm.lk===17||(eq.helm.lk>=18&&eq.helm.lk<=24)||eq.helm.lk===28||eq.helm.lk===31;bm.scale.set(0.8,cl?0.9:0.97,cl?0.9:0.96)}else bm.scale.set(1,1,1);/* v151: broda nie wchodzi w ubranie i zbroję — wysunięta przed pierś */if(bm.userData.low)bm.userData.low.position.z=(eq.helm&&bm.scale.z<0.95)?0.01:(eq.zbroja?0.075:0.02)}// włosy chowają się pod hełmem
   CURM=eq.helm?armorMat(eq.helm.mat):null;if(eq.helm){const gem=RAR[eq.helm.rar].c,M=gMat(eq.helm),c=armTrim(M,eq.helm.rar),M2=darker(M,0.8),mt=eq.helm.mat;const L=(eq.helm.lk>=10)?helmStyle(eq.helm.lk,M,M2,c):helmL(mt,M,M2,c);
@@ -8114,7 +8117,7 @@ function applyGear(g,eq){CURM=null;const u=g.userData;const sig=gearSig(eq)+'|'+
   if(eq.pierscien){if(!IM(u.re,eq.pierscien,0.07,-0.08,-0.29,0.06,0,Math.PI/2,0))add(u.re,[[-0.08,-0.29,0.06,0.03,0.05,0.05,'#d9b23a',0]])}
   if(eq.latarnia){const r=eq.latarnia.rar,lg=new THREE.Group();lg.position.set(-0.31*bw,0.04,0.06);lg.rotation.z=0.12;
     if(!IM(lg,eq.latarnia,0.36,0,-0.19,0,0,0,0))add(lg,[[0,-0.02,0,0.03,0.12,0.03,'#3a3a40',0],[0,-0.1,0,0.15,0.03,0.15,'#3a3a40',0],[0,-0.32,0,0.17,0.03,0.17,'#3a3a40',0]]);
-    const glass=new THREE.Mesh(boxes([[0,-0.21,0,0.07,0.1,0.07,'#e8d8a8']]),new THREE.MeshBasicMaterial({vertexColors:true}));lg.add(glass);u.gear.push(glass);u.lampGlass=glass;u.torso.add(lg);u.gear.push(lg)}else u.lampGlass=null;
+    const glass=new THREE.Mesh(boxes([[0,-0.21,0,0.07,0.1,0.07,'#e8d8a8']]),new THREE.MeshBasicMaterial({vertexColors:true}));glass.userData.ownMat=1;lg.add(glass);u.gear.push(glass);u.lampGlass=glass;u.torso.add(lg);u.gear.push(lg)}else u.lampGlass=null;
 }
 // latarnie: pula świateł utworzona od razu (stała liczba świateł = brak przebudowy shaderów)
 const LAMPS=[0,1,2,3].map(()=>{const l=new THREE.PointLight(0xffc070,0,10,1);l.castShadow=false;return l});
@@ -8277,7 +8280,7 @@ const WORN_SLOTS={helm:1,zbroja:1,rekawice:1,buty:1};
 function itemGeoFor(it){try{if(WORN_SLOTS[it.base]){const w=wornGeo(it);if(w)return{geo:w}}const b=itemBoxes(it);if(b)return{geo:boxes(b)};if(it.base==='luk'){const bg=bowGroup(it.rar||0,it.var,it.lk,it.sd);return{geo:bg.children[0].geometry,weap:true}}if(WEAP[it.base])return{geo:weaponGeo(it.base,it.rar||0,it.var,it.lk,true,it.sd),weap:true}}catch(e){}return null}
 function itemIcon(it){if(!it)return '';const key=it.base+'|'+(it.rar||0)+'|'+(it.mat||'')+'|'+(it.var||'')+'|'+(it.lk||0)+'|'+(it.sd||0);if(ICONS[key]!==undefined)return ICONS[key];
   let geo=null,weap=false;try{const r0=WORN_SLOTS[it.base]?itemGeoFor(it):null;if(r0)geo=r0.geo;else{const b=itemBoxes(it);if(b)geo=boxes(b);else if(it.base==='luk'){const bg=bowGroup(it.rar||0,it.var,it.lk,it.sd);geo=bg.children[0].geometry;weap=true}else if(WEAP[it.base]){geo=weaponGeo(it.base,it.rar||0,it.var,it.lk,true,it.sd);weap=true}}}catch(e){}
-  const res=geo?renderIcon(geo,weap):'';if(res||!geo)ICONS[key]=res;return res}
+  const res=geo?renderIcon(geo,weap):'';/* v346: geometria ikony zwalniana po narysowaniu (ikona zostaje jako obrazek) */try{if(geo&&geo.dispose&&!(geo.userData&&(geo.userData.bxc||geo.userData.keep))){if(geo.userData&&geo.userData.glowGeo&&geo.userData.glowGeo.dispose)geo.userData.glowGeo.dispose();geo.dispose()}}catch(_){}if(res||!geo)ICONS[key]=res;return res}
 function renderIcon(geo,weap){
   try{const S2=96;if(!portrRT)portrRT=new THREE.WebGLRenderTarget(128,128);
     const piv=new THREE.Group(),mesh=new THREE.Mesh(geo,decoMat);piv.add(mesh);geo.computeBoundingBox();const bb=geo.boundingBox,cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,cz=(bb.min.z+bb.max.z)/2;
@@ -8392,7 +8395,7 @@ function syncEnemies(list){
   const ids=new Set(),t=performance.now();
   for(const a of list){const [id,ty,lvl,el,x,y,z,ry,hp,max,st,fl,sl,qn,qid,sid,tr,tgi,wk,xs]=a;ids.add(id);let e=enemies.get(id);
     if(e)e.tgId=tgi;if(!e){e={id,t:ty,lvl,elite:!!(el&1),rar:el>>1,tgId:tgi,p:new THREE.Vector3(x,y,z),ry,hp,max,st,flash:0,speed:0,buf:[],torch:!!tr};addEnemyModel(e);enemies.set(id,e)}
-    e.buf.push({t,p:[x,y,z],ry,hp,max,st});if(e.buf.length>20)e.buf.shift();if(fl)e.flash=Math.max(e.flash,0.6);e.sl=sl;e.work=wk&&typeof WKC!=='undefined'?WKC[wk]:null;e.qn=qn||null;e.qid=qid||null;e.sid=sid||null;{const want=xs||1;if(e.m){const cur=e.m.userData._xs||1;if(Math.abs(cur-want)>0.01){e.m.scale.multiplyScalar(want/cur);e.m.userData._xs=want}}e.xsc=want}}
+    if(!e.buf)e.buf=[];/* v346: wróg utworzony lokalnie u klienta (bez bufora) wywracał całą synchronizację wrogów */e.buf.push({t,p:[x,y,z],ry,hp,max,st});if(e.buf.length>20)e.buf.shift();if(fl)e.flash=Math.max(e.flash,0.6);e.sl=sl;e.work=wk&&typeof WKC!=='undefined'?WKC[wk]:null;e.qn=qn||null;e.qid=qid||null;e.sid=sid||null;{const want=xs||1;if(e.m){const cur=e.m.userData._xs||1;if(Math.abs(cur-want)>0.01){e.m.scale.multiplyScalar(want/cur);e.m.userData._xs=want}}e.xsc=want}}
   for(const id of [...enemies.keys()])if(!ids.has(id))removeEnemy(id);
 }
 const hreq=new Set();
@@ -11510,9 +11513,12 @@ let musT=0;function audioTick(dt){if(!AUD.on)return;musT+=dt;if(musT>2){musT=0;M
 // =================== PRZESTRZENIE ZAMKNIĘTE: wnętrza budynków, lochy, jaskinie ===================
 // Każda przestrzeń leży wysoko nad swoim miejscem na mapie (y≥560), ma siatkę ścian (solid) i własną podłogę.
 const SPACES=new Map();let SPC=null,IN_SEC='';const ENTERABLE={zamek:'Zamek królewski — sala tronowa',karczma:'Karczma',kuznia:'Kuźnia',sklep:'Sklep',piekarnia:'Piekarnia',kaplica:'Kaplica',warsztat:'Warsztat',stajnia:'Stajnia',spichlerz:'Spichlerz',dom:'Dom'};
-function spaceH(x,z,y){for(const s of SPACES.values()){if(y<s.fy-8||y>s.fy+s.ceil+6)continue;const i=Math.floor((x-s.x0)/s.cs),j=Math.floor((z-s.z0)/s.cs);if(i<0||j<0||i>=s.W||j>=s.D)continue;if(s.solid[j*s.W+i])return s.fy+60;if(s.pc&&y<s.fy+4){for(const q of s.pc)if(x>q[0]&&x<q[2]&&z>q[1]&&z<q[3])return s.fy+q[4]}return s.fy}return null}
+function spaceH(x,z,y){/* v346: najpierw przestrzeń, w której jest gracz, potem zbudowane — nakładające się lochy podrzucały gracza na sufit */const hit=s=>{if(y<s.fy-8||y>s.fy+s.ceil+6)return false;const i=Math.floor((x-s.x0)/s.cs),j=Math.floor((z-s.z0)/s.cs);return !(i<0||j<0||i>=s.W||j>=s.D)};
+  let S0=null;if(typeof SPC!=='undefined'&&SPC&&SPC.g&&hit(SPC))S0=SPC;else{let fb=null;for(const s of SPACES.values()){if(!hit(s))continue;if(s.g){S0=s;break}if(!fb)fb=s}S0=S0||fb}if(!S0)return null;const s=S0,i=Math.floor((x-s.x0)/s.cs),j=Math.floor((z-s.z0)/s.cs);
+  if(s.solid[j*s.W+i])return s.fy+60;if(s.pc&&y<s.fy+4){for(const q of s.pc)if(x>q[0]&&x<q[2]&&z>q[1]&&z<q[3])return s.fy+q[4]}return s.fy}
 const curSpaceKind=()=>SPC?SPC.kind:null;
-function spaceIn(p){for(const s of SPACES.values()){if(p.y<s.fy-8||p.y>s.fy+s.ceil+6)continue;if(p.x>=s.x0&&p.z>=s.z0&&p.x<s.x0+s.W*s.cs&&p.z<s.z0+s.D*s.cs)return s}return null}
+/* v346: gdy dwie przestrzenie zachodzą na siebie (np. dwa lochy o bliskich wejściach), wybieramy tę, w której gracz właśnie jest, a potem zbudowaną — wcześniej wygrywała pierwsza z listy i gracz trafiał do cudzego, niezbudowanego lochu (spadał w pustkę) */
+function spaceIn(p){const inS=s=>!(p.y<s.fy-8||p.y>s.fy+s.ceil+6)&&p.x>=s.x0&&p.z>=s.z0&&p.x<s.x0+s.W*s.cs&&p.z<s.z0+s.D*s.cs;if(SPC&&SPC.g&&inS(SPC))return SPC;let fb=null;for(const s of SPACES.values()){if(!inS(s))continue;if(s.g)return s;if(!fb)fb=s}return fb}
 // --- wnętrza ---
 function doorOf(h){if(h.big){const M=LMK[h.func],lx=M.dx||0,lz=M.dz+0.7,cs=Math.cos(h.rot),sn=Math.sin(h.rot);return[h.x+lx*cs+lz*sn,h.z-lx*sn+lz*cs]}const c=h.core,lx=c.ox,lz=c.oz+c.d/2+0.7,cs=Math.cos(h.rot),sn=Math.sin(h.rot);return[h.x+lx*cs+lz*sn,h.z-lx*sn+lz*cs]}
 // ===== KRÓLEWSKI ZAMEK MIASTA: ogromna budowla na końcu głównej alei, architektura rasy i regionu =====
@@ -13212,7 +13218,7 @@ function trafficTick(dt){
         const dx=player.p.x-x,dz=player.p.z-z,dd=Math.hypot(dx,dz),rr=kind==='woz'?1.6:1.3;if(dd<rr&&dd>1e-3&&Math.abs(player.p.y-y)<2){player.p.x=x+dx/dd*rr;player.p.z=z+dz/dd*rr}
         if(dd<nd&&Math.abs(player.p.y-y)<3){nd=dd;nearTrav=travNpc(t,kind,sd,x,z)}}
       if(t.n){t.n.x=x;t.n.z=z}}}
-  for(const [k,t] of TRAV)if(!seen.has(k)){if(P2.ride&&P2.ride.key===k)rideOff();scene.remove(t.g);t.g.traverse(o=>{if(o.material&&o.material!==decoMat&&o.material.dispose)o.material.dispose()});TRAV.delete(k)}
+  for(const [k,t] of TRAV)if(!seen.has(k)){if(P2.ride&&P2.ride.key===k)rideOff();scene.remove(t.g);t.g.traverse(o=>{if(o.material&&o.material!==decoMat&&o.material.dispose)o.material.dispose();/* v346: geometrie podróżnych też zwalniane */const g=o.geometry;if(g&&g.dispose&&!(g.userData&&(g.userData.bxc||g.userData.keep))&&!(o.userData&&o.userData.keep))g.dispose()});TRAV.delete(k)}
   if(nearTrav&&!dlg&&!nearNpc&&!P2.ride){const pr=$('prompt');pr.hidden=false;pr.innerHTML='<kbd>F</kbd> Rozmowa: <b></b>';pr.querySelector('b').textContent=nearTrav.name+' ('+nearTrav.roleN+')'}
 }
 
@@ -16141,7 +16147,7 @@ function teleFxTick(dt){for(let i=TELEM.length-1;i>=0;i--){const q=TELEM[i];q.t+
   if(q.t>=q.d+0.15){scene.remove(q.ms);q.ms.geometry.dispose();q.ms.material.dispose();if(q.fill){scene.remove(q.fill);q.fill.geometry.dispose();q.fill.material.dispose()}TELEM.splice(i,1)}}}
 TICKS.push(dt=>{try{teleFxTick(dt)}catch(_){}});
 FXH.tele2=m=>teleFx2(m);
-FXH.teleBoom2=m=>{try{PFX.emit(m.x,m.y+0.4,m.z,Math.round(10+m.r*6),m.cs||['#ff8a4a','#ffd08a','#8a6a4a'],{sp:m.r*2.2,life:0.6,size:0.14,g:4,up:1.2});sfx('slam',0.8);if(Math.hypot(player.p.x-m.x,player.p.z-m.z)<m.r+6)shake=Math.max(shake||0,0.35)}catch(_){}};
+FXH.teleBoom2=m=>{try{PFX.emit(m.x,m.y+0.4,m.z,Math.round(10+m.r*6),m.cs||['#ff8a4a','#ffd08a','#8a6a4a'],{sp:m.r*2.2,life:0.6,size:0.14,g:4,up:1.2});sfx('slam',0.8);if(Math.hypot(player.p.x-m.x,player.p.z-m.z)<m.r+6)P2.shake=Math.max(P2.shake||0,0.35)}catch(_){}};
 const teleFire=m=>{teleFx2(m);sendFx(Object.assign({k:'tele2'},m))};
 const teleBoom=m=>{FXH.teleBoom2(m);sendFx(Object.assign({k:'teleBoom2'},m))};
 /* kto może: bossowie, olbrzymy i elity; zwykli wrogowie tylko czasem (duzi) */
@@ -16166,7 +16172,7 @@ function bossPhaseTick(e,dt,pl){if(!e.max)return;const f=e.hp/e.max,ph=f<0.25?2:
   const nm=EDEF[e.t].n;const msg=ph===1?nm+' wpada w gniew!':nm+' w ostatniej desperacji — jest groźniejszy niż kiedykolwiek!';
   try{toast(msg,'#ff6a5a');sendFx({k:'bossPh',x:e.p.x,y:e.p.y,z:e.p.z,msg})}catch(_){}FXH.bossPh({x:e.p.x,y:e.p.y,z:e.p.z,silent:1});
   e.dmgPh=1+0.2*ph;/* przywołanie sług */const pool=bossMinions(e);const n=ph===1?2:3;for(let i=0;i<n&&pool.length;i++){const a=i/n*6.28+Math.random(),x=e.p.x+Math.cos(a)*5,z=e.p.z+Math.sin(a)*5,h=colAt(x,z,e.p.y);if(h===null)continue;try{const m=makeE(pick(pool),Math.max(1,(e.lvl||1)-2),false,x,h+0.2,z,{keepLvl:1});if(m)m.minion=e.id}catch(_){}}}
-FXH.bossPh=m=>{try{PFX.emit(m.x,m.y+2,m.z,60,['#ff5a3a','#ffb03a','#2a0a0a'],{sp:9,life:0.9,size:0.18,g:2,up:2});sfx('roar',0.9);shake=Math.max(shake||0,0.5);if(!m.silent&&m.msg)toast(m.msg,'#ff6a5a')}catch(_){}};
+FXH.bossPh=m=>{try{PFX.emit(m.x,m.y+2,m.z,60,['#ff5a3a','#ffb03a','#2a0a0a'],{sp:9,life:0.9,size:0.18,g:2,up:2});sfx('roar',0.9);P2.shake=Math.max(P2.shake||0,0.5);if(!m.silent&&m.msg)toast(m.msg,'#ff6a5a')}catch(_){}};
 function bossMinions(e){try{const b=biomeAt(e.p.x,e.p.z),L=(BIOME_E[b]||[]).filter(t=>EDEF[t]&&!EDEF[t].boss&&!EDEF[t].passive&&!EDEF[t].swim&&!EDEF[t].fly&&(EDEF[t].hp||0)<300);if(L.length)return L}catch(_){}return ['szkielet','goblin','wilk'].filter(t=>EDEF[t])}
 /* obrażenia z fazy działają też dla zwykłych ataków bossa */
 {const _hp=hurtPlayer;hurtPlayer=function(pid,dmg,e){if(e&&e.dmgPh)dmg=Math.round(dmg*e.dmgPh);return _hp(pid,dmg,e)}}
@@ -16402,7 +16408,7 @@ const UPZ={};/* stan zagadek: k -> {t:[czas naciśnięcia A, B]} (u gospodarza) 
 let upBossE={},upTickT=0,upNearK=null;
 const UPGL=new Map();function upLogicG(h,p){let g=UPGL.get(h.k);if(g&&g.y!=null)return g;const y=colAt(p[0],p[1]);if(y===null)return null;const oy=upPuzzle(h).map(([px,pz])=>{const q=colAt(p[0]+px,p[1]+pz);return q===null?0:Math.max(-4,Math.min(4,q-y))});g={x:p[0],z:p[1],y,oy};UPGL.set(h.k,g);return g}
 function upPlateAt(h,g,i){const [px,pz]=upPuzzle(h)[i];return[g.x+px,g.z+pz]}
-function upOpen(k,share){if(CAMP.open[k])return;CAMP.open[k]=1;campSave();const h=UPK[k];toast('⚙ Pieczęć leża pęka — '+h.f+' budzi się!','#ff8a6a');sfx('growl',0.9);try{shake=Math.max(shake||0,0.5)}catch(_){}if(share)sendFx({k:'upopen',h:k})}
+function upOpen(k,share){if(CAMP.open[k])return;CAMP.open[k]=1;campSave();const h=UPK[k];toast('⚙ Pieczęć leża pęka — '+h.f+' budzi się!','#ff8a6a');sfx('growl',0.9);try{P2.shake=Math.max(P2.shake||0,0.5)}catch(_){}if(share)sendFx({k:'upopen',h:k})}
 function upTick(dt){upTickT-=dt;if(upTickT>0)return;upTickT=0.2;if(SPC&&!isAuth()){upNearK=null;return}upRequestLairs();if(!UPL)return;
   upNearK=null;const pl=playersList();
   UPD.forEach((h,i)=>{const p=UPL.l[i];if(!p)return;const d=SPC?1e9:Math.hypot(p[0]-player.p.x,p[1]-player.p.z);let gv=null;
@@ -17349,7 +17355,7 @@ function mimikDefine(){if(EDEF.mimik||!EDEF.krab)return;const WD='#7a4b22',W2='#
 try{mimikDefine()}catch(_){}whenReady(()=>{try{mimikDefine()}catch(_){}});
 const MIM=new Map();
 const isMimik=s=>{if(!s||!s.id||s.type==='wyspy'||s.type==='kurhan')return false;let h=0;for(const c of String(s.id)+(S.seed||''))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%100<8};
-{const _oc=openChest;openChest=function(s,remote){try{if(!remote&&isAuth()&&EDEF.mimik&&!W.opened[s.id]&&!s.mimDone&&isMimik(s)&&!guardsAlive(s)&&s.chest){s.mimDone=1;const c=s.chest;const e=makeE('mimik',Math.max(1,(s.lvl||1)+1),true,c.x,c.y,c.z,{evt:1,prov:20});if(e){e.qn='Mimik!';MIM.set(e.id,{s,e});try{c.mesh&&(c.mesh.visible=false);c.g&&(c.g.visible=false)}catch(_){}toast('Skrzynia ożywa — to mimik!','#ff8a5a');sfx('growl',0.7);try{shake=Math.max(shake||0,0.3)}catch(_){}return}}}catch(_){}return _oc(s,remote)}}
+{const _oc=openChest;openChest=function(s,remote){try{if(!remote&&isAuth()&&EDEF.mimik&&!W.opened[s.id]&&!s.mimDone&&isMimik(s)&&!guardsAlive(s)&&s.chest){s.mimDone=1;const c=s.chest;const e=makeE('mimik',Math.max(1,(s.lvl||1)+1),true,c.x,c.y,c.z,{evt:1,prov:20});if(e){e.qn='Mimik!';MIM.set(e.id,{s,e});try{c.mesh&&(c.mesh.visible=false);c.g&&(c.g.visible=false)}catch(_){}toast('Skrzynia ożywa — to mimik!','#ff8a5a');sfx('growl',0.7);try{P2.shake=Math.max(P2.shake||0,0.3)}catch(_){}return}}}catch(_){}return _oc(s,remote)}}
 TICKS.push(()=>{if(!MIM.size)return;try{for(const [id,R] of MIM){const s=R.s,e=R.e;const dead=e.st===2||e.hp<=0;if(!dead&&enemies.has(id))continue;MIM.delete(id);if(dead){try{const c=s.chest;c.mesh&&(c.mesh.visible=true);c.g&&(c.g.visible=true)}catch(_){}if(R.own){sendFx({k:'mimok',to:R.own,sid:s.id});s.mimDone=0;continue}const ol=s.lvl;s.lvl=(s.lvl||1)+2;try{openChest(s)}finally{s.lvl=ol}toast('Mimik pokonany — skrzynia jest twoja (lepszy łup)','#ffd34d')}else{s.mimDone=0;try{const c=s.chest;c.mesh&&(c.mesh.visible=true);c.g&&(c.g.visible=true)}catch(_){}}}}catch(_){}});
 /* v240: BECZKI PROCHU w obozach bandytów — trafione wybuchają i ranią wszystkich wokół (także bandytów) */
 function beczkaDefine(){if(EDEF.beczka||!EDEF.krab)return;EDEF.beczka=Object.assign({},EDEF.krab,{n:'Beczka prochu',hp:30,dmg:0,spd:0,aggro:0,rng:0,cd:99,passive:1,legs:0,lw:0,lh:0,_ext:null,hop:0,parts:[[0,0.45,0,0.7,0.9,0.7,'#7a4b22'],[0,0.2,0,0.74,0.08,0.74,'#3a3a40'],[0,0.7,0,0.74,0.08,0.74,'#3a3a40'],[0,0.92,0,0.5,0.04,0.5,'#5a3a1a'],[0,0.5,0.36,0.3,0.24,0.02,'#c8302a'],[0,0.5,0.37,0.12,0.12,0.02,'#f2ead8']]});try{EAC.set('beczka',null)}catch(_){}}
@@ -20209,6 +20215,7 @@ function setUse(i){const st=setsGet()[i];if(!st)return toast('Zestaw '+(i+1)+' j
     e.prepend(d);d.querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>{if(SETSV){SETSV=0;setSave(+b.dataset.su)}else setUse(+b.dataset.su)});document.getElementById('setsv').onclick=()=>{SETSV=SETSV?0:1;renderInv();if(SETSV)toast('Wybierz numer zestawu, do którego zapisać wyposażenie','#ffd34d')}}}}catch(_){}return r}}
 /* okno „Co nowego” dla v300 */
 try{NOWOSCI.length=0;NOWOSCI.push(
+ ['🛠','Poprawki po testach (v346)','Dalekie fragmenty terenu czasem znikały (błędna wysokość na krawędzi). Herb królestwa nie zasłania już ekranu ładowania. Dwa lochy z bliskimi wejściami albo szybki powrót do lochu nie wyrzucają już pod sufit ani do złego lochu. Minimapa nie jest pusta (niebieska) przez 20 s po starcie i po teleporcie. Wstrząs ekranu przy ryku bossów i otwarciu gniazd działa, a ich komunikaty się pokazują. Pasek zdrowia nie wchodzi pod przyciski umiejętności, a dolny pasek mieści się na węższych ekranach. Zmiana ekwipunku (także u drugiego gracza w co-op), ikony przedmiotów i podróżni nie zostawiają już śmieci w pamięci karty graficznej. Co-op: wróg utworzony lokalnie u klienta nie zatrzymuje już synchronizacji wrogów.'],
  ['🖥','Dobór ustawień do sprzętu','Przy pierwszym uruchomieniu nowej wersji gra mierzy płynność i sprawdza kartę graficzną, procesor i pamięć, a potem proponuje ustawienia (zasięg, cienie, rozdzielczość, minimapa). Można je przyjąć albo zostawić swoje; sprawdzenie da się powtórzyć w Ustawieniach. Nowa opcja: uproszczona (płaska) minimapa. Modele statków przygotowują się na ekranie ładowania, więc postój w grze już nie zacina.'],
  ['⚡','Miasta bez zacięć','Ozdoby miasta, nowe typy domów i ich wykończenie (drzewa, port, latarnie) liczą się teraz w małych kawałkach przez kilka klatek zamiast jednym blokiem — wejście do dużego miasta nie zamraża gry na pół sekundy. Rozmieszczanie ozdób szybsze (siatka domów, zapamiętany kształt murów). Po wejściu do lochu pierwsze klatki 3–5× krótsze.'],
  ['⚡','Optymalizacja miast i lochów','Powrót do miasta nie liczy już od nowa ozdób i murów (ostatnie dwie osady są zapamiętane), mieszkańcy budują się ~7× szybciej, ozdoby miasta liczone są raz — po wczytaniu terenu — zamiast kilka razy (każde liczenie to było ~0,5–1 s zacięcia). Szybsze kolizje w mieście, sortowanie wokseli, usuwanie terenu i przeciwdziałanie migotaniu.'],
